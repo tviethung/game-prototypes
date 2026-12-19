@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Fill The Crate 3D! Core Fill 10 Levels (11)</title>
+  <style>
+    :root {
+      --bg: #fdf6ea;
+      --card: #ffffff;
+      --border: #e2cfb6;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --accent: #0ea5e9;
+      --good: #16a34a;
+      --bad: #dc2626;
+      --purple: #7c3aed;
+      --gold: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      height: 100%; background: radial-gradient(circle at top, #433426, #1a130c);
+      color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .phone {
+      width: 100%; max-width: 420px; height: 100dvh; max-height: 860px;
+      background: linear-gradient(180deg, #fffdf7 0%, #f9efe1 65%, #eedbc3 100%);
+      border: 3px solid #d6bea0;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 10px 12px 12px; position: relative; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    @media (min-width: 460px) { .phone { border-radius: 30px; height: 94dvh; } }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+    .lvl-nav { display: flex; align-items: center; gap: 4px; }
+    .pill-btn {
+      background: var(--card); border: 2px solid var(--border); color: var(--ink);
+      border-radius: 10px; padding: 5px 8px; font-size: 0.71rem; font-weight: 800;
+      cursor: pointer; text-decoration: none; box-shadow: 0 2px 0 var(--border);
+    }
+    .pill-btn.next { background: #e0f2fe; border-color: #38bdf8; color: #0369a1; box-shadow: 0 2px 0 #0284c7; }
+    .pill-btn:active { transform: translateY(2px); box-shadow: none; }
+    .lvl-badge {
+      font-size: 0.76rem; font-weight: 900; background: #fef3c7; color: #92400e;
+      padding: 5px 10px; border-radius: 999px; border: 2px solid #fcd34d;
+      box-shadow: 0 2px 0 #f59e0b; white-space: nowrap;
+    }
+
+    .hud-card {
+      margin-top: 6px; background: var(--card); border: 2px solid var(--border);
+      border-radius: 14px; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px;
+      box-shadow: 0 3px 0 rgba(180,145,105,0.2);
+    }
+    .prog-row { display: flex; justify-content: space-between; font-size: 0.77rem; align-items: center; font-weight: 800; }
+    .stars-pill {
+      background: #fef3c7; color: #b45309; border: 1.5px solid #fcd34d;
+      padding: 2px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 900;
+    }
+    .rule-line {
+      font-size: 0.69rem; font-weight: 700; color: #0369a1; background: #e0f2fe;
+      border: 1.5px solid #7dd3fc; border-radius: 8px; padding: 4px 8px; text-align: center;
+    }
+    .status-row {
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.69rem; font-weight: 800;
+      min-height: 17px; gap: 6px;
+    }
+    .st-good { color: var(--good); }
+    .st-warn { color: var(--bad); }
+
+    /* Center 3D Viewport */
+    .stage-area {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 0; position: relative; padding: 3px 0;
+    }
+    .view-wrap {
+      position: relative; width: 336px; height: 350px; max-width: 100%; max-height: 100%;
+      border-radius: 18px; border: 2px solid #d6bea0; overflow: hidden;
+      box-shadow: 0 8px 20px rgba(80,55,30,0.16); background: #f8eddc;
+    }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .cam-chip {
+      position: absolute; top: 8px; right: 8px; z-index: 5;
+      background: rgba(255,253,247,0.92); border: 1.5px solid #cbb498; color: #334155;
+      border-radius: 999px; padding: 4px 9px; font-size: 0.68rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+    }
+    .floating-tip {
+      position: absolute; top: 8px; left: 8px; z-index: 5; pointer-events: none;
+      background: rgba(30,41,59,0.84); color: #fff; border-radius: 999px;
+      padding: 4px 10px; font-size: 0.68rem; font-weight: 800; opacity: 0; transition: opacity .15s;
+    }
+    .floating-tip.show { opacity: 1; }
+
+    /* Gift Banner */
+    /* Bottom Tray */
+    .tray-dock {
+      background: #334155; border: 2px solid #1e293b; border-radius: 18px;
+      padding: 8px; display: flex; flex-direction: column; gap: 6px; touch-action: none;
+      box-shadow: 0 4px 0 #1e293b;
+    }
+    .tray-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.64rem; font-weight: 800; color: #cbd5e1; padding: 0 4px;
+    }
+    .tray-grid { display: grid; gap: 4px; }
+    .tray-slot {
+      background: #fffdf7; border: 2px solid #cbd5e1; border-radius: 10px;
+      padding: 5px 1px 4px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 2px; position: relative; cursor: pointer;
+      box-shadow: 0 3px 0 #94a3b8; transition: transform .08s, border-color .1s, opacity .15s;
+      min-height: 60px; touch-action: none;
+    }
+    .tray-slot.active { border-color: #0ea5e9; background: #f0f9ff; box-shadow: 0 3px 0 #0284c7; transform: translateY(-2px); }
+    .tray-slot.empty { opacity: 0.32; cursor: default; box-shadow: none; background: #e2e8f0; }
+    .cnt-badge {
+      position: absolute; top: -6px; right: -3px;
+      background: #0284c7; color: #fff; border: 2px solid #fff;
+      border-radius: 999px; font-size: 0.63rem; font-weight: 900; padding: 1px 4px;
+    }
+    .tray-slot.empty .cnt-badge { background: #64748b; }
+    .rot-badge { position: absolute; top: 2px; left: 3px; font-size: 0.56rem; font-weight: 900; color: #d97706; }
+    .slot-name { font-size: 0.52rem; font-weight: 800; color: #1e293b; text-align: center; line-height: 1.05; }
+    .slot-size { font-size: 0.5rem; font-weight: 700; color: #64748b; }
+
+    .dock-actions { display: grid; grid-template-columns: 1fr 1fr 1.3fr; gap: 6px; }
+    .dock-btn {
+      padding: 8px 5px; border-radius: 10px; border: 2px solid #cbd5e1;
+      background: #fff; color: var(--ink); font-size: 0.73rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 3px 0 #94a3b8;
+    }
+    .dock-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #94a3b8; }
+    .dock-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .dock-btn.ship { background: linear-gradient(180deg, #4ade80, #22c55e); border-color: #15803d; color: #052e16; box-shadow: 0 3px 0 #15803d; }
+    .hint-line { font-size: 0.61rem; color: #cbd5e1; text-align: center; font-weight: 600; }
+
+    /* Modal */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(25, 18, 12, 0.74); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; z-index: 40; padding: 18px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--card); border: 3px solid var(--border); border-radius: 20px;
+      padding: 20px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #38bdf8, #0ea5e9); color: #ffffff;
+      border: 2px solid #0284c7; border-radius: 12px; padding: 12px;
+      font-weight: 900; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 0 #0369a1;
+    }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #0369a1; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div>
+      <div class="top-bar">
+        <a class="pill-btn" href="./index.html">← Menu</a>
+        <div class="lvl-nav">
+          <button class="pill-btn" id="prevBtn" onclick="prevLevel()" title="Level trước">◀</button>
+          <span class="lvl-badge" id="lvlBadge">Lv. 1 / 10</span>
+          <button class="pill-btn next" id="nextBtn" onclick="nextLevel()" title="Qua level tiếp">Next ▶</button>
+        </div>
+        <div style="display:flex;gap:4px">
+          <button class="pill-btn" onclick="toggleRules()">Luật</button>
+          <button class="pill-btn" onclick="resetLevel()">↺</button>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <div class="prog-row">
+          <span id="lvlTitle">Tủ Lạnh 3D · Khởi Động</span>
+          <span class="stars-pill" id="starsPill">0 / 22 ô</span>
+        </div>
+        <div class="rule-line" id="ruleLine">Tap chọn món → Quẹt ngón tay trên ô 3D để fill!</div>
+        <div class="status-row">
+          <span id="bonusStatus" class="st-good">✨ Core Fill 3D</span>
+          <span id="warnStatus" class="st-warn"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-area">
+      <div class="view-wrap">
+        <canvas id="cv3d" width="336" height="350"></canvas>
+        <div class="floating-tip" id="tipBadge"></div>
+        <button class="cam-chip" id="camBtn" onclick="toggleCamera()">👁️ Góc Cao</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="tray-dock">
+        <div class="tray-head">
+          <span>1. TAP CHỌN → 2. KÉO NGÓN TAY TRÊN Ô 3D ĐỂ FILL ×N</span>
+          <span id="remainTxt">Còn: 19</span>
+        </div>
+        <div class="tray-grid" id="trayGrid"></div>
+        <div class="dock-actions">
+          <button class="dock-btn" id="rotBtn" onclick="rotateSelected()">↻ Xoay 90°</button>
+          <button class="dock-btn" id="undoBtn" onclick="undoLast()">↩ Lùi 1</button>
+          <button class="dock-btn" id="shipBtn" onclick="sealCrate()">📦 Đóng Nắp 3D</button>
+        </div>
+        <div class="hint-line">Xếp đủ đồ tầng dưới để mở ô chồng tầng trên · Tap món 3D để nhặt ra</div>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="modalTitle"></h2>
+        <p id="modalBody" style="color:var(--muted);font-size:0.86rem;line-height:1.55"></p>
+        <button class="btn-primary" id="modalBtn"></button>
+      </div>
+    </div>
+  </div>
+
+<script src="./three.min.js"></script>
+<script>
+const ITEMS = {
+  soda:      { id: 'soda', name: 'Lon Soda', emoji: '🥫', w: 1, h: 1 },
+  yogurt:    { id: 'yogurt', name: 'Sữa Chua', emoji: '🧁', w: 1, h: 1 },
+  juice:     { id: 'juice', name: 'Nước Ép', emoji: '🧃', w: 1, h: 1 },
+  apple:     { id: 'apple', name: 'Táo Tươi', emoji: '🍎', w: 1, h: 1 },
+  cheese:    { id: 'cheese', name: 'Phô Mai', emoji: '🧀', w: 1, h: 1 },
+  coffee:    { id: 'coffee', name: 'Cà Phê', emoji: '☕', w: 1, h: 1 },
+  ramen:     { id: 'ramen', name: 'Mì Ly', emoji: '🍜', w: 1, h: 1 },
+  croissant: { id: 'croissant', name: 'Bánh Sừng', emoji: '🥐', w: 1, h: 1 },
+  milk:      { id: 'milk', name: 'Hộp Sữa', emoji: '🥛', w: 2, h: 1 },
+  butter:    { id: 'butter', name: 'Hộp Bơ', emoji: '🧈', w: 2, h: 1 },
+  bread:     { id: 'bread', name: 'Bánh Mì', emoji: '🍞', w: 2, h: 1 },
+  sausage:   { id: 'sausage', name: 'Xúc Xích', emoji: '🌭', w: 2, h: 1 },
+  icecream:  { id: 'icecream', name: 'Hộp Kem', emoji: '🍨', w: 2, h: 2 },
+  pizza:     { id: 'pizza', name: 'Hộp Pizza', emoji: '🍕', w: 2, h: 2 }
+};
+
+const LEVELS = [
+  {
+    name: 'Lv.1 · Khay Rộng 4×3 (2 Tầng)',
+    cols: 4, rows: 3, layers: 2,
+    ruleText: 'Tap chọn món dưới khay → Kéo ngón tay lướt trên ô 3D để fill liên hoàn!',
+    tray: [
+      { id: 'soda', count: 8 },
+      { id: 'yogurt', count: 8 },
+      { id: 'milk', count: 3 }
+    ]
+  },
+  {
+    name: 'Lv.2 · Đầy Kín Khay 4×3',
+    cols: 4, rows: 3, layers: 2,
+    ruleText: 'Món 2×1 có thể bấm Xoay 90° hoặc kéo thả trực tiếp vào khe trống.',
+    tray: [
+      { id: 'soda', count: 6 },
+      { id: 'juice', count: 6 },
+      { id: 'milk', count: 3 },
+      { id: 'butter', count: 3 }
+    ]
+  },
+  {
+    name: 'Lv.3 · Khay 5×3 & Hộp Kem 2×2',
+    cols: 5, rows: 3, layers: 2,
+    ruleText: 'Thùng rộng 5×3! Thử xếp khối vuông lớn 🍨 Hộp Kem 2×2 trước nhé.',
+    tray: [
+      { id: 'icecream', count: 1 },
+      { id: 'yogurt', count: 8 },
+      { id: 'apple', count: 6 },
+      { id: 'milk', count: 3 },
+      { id: 'bread', count: 2 }
+    ]
+  },
+  {
+    name: 'Lv.4 · Bữa Sáng Konbini 5×3',
+    cols: 5, rows: 3, layers: 2,
+    ruleText: 'Số lượng nhiều hơn! Kéo quét một đường để xếp hàng Cà Phê & Bánh Sừng.',
+    tray: [
+      { id: 'coffee', count: 10 },
+      { id: 'croissant', count: 8 },
+      { id: 'milk', count: 2 },
+      { id: 'bread', count: 2 },
+      { id: 'icecream', count: 1 }
+    ]
+  },
+  {
+    name: 'Lv.5 · Thùng Lớn 5×4 (40 Ô)',
+    cols: 5, rows: 4, layers: 2,
+    ruleText: 'Bàn rộng 5×4 gồm 40 ô 3D · 6 loại đồ ăn đa dạng!',
+    tray: [
+      { id: 'pizza', count: 2 },
+      { id: 'soda', count: 10 },
+      { id: 'apple', count: 8 },
+      { id: 'juice', count: 6 },
+      { id: 'sausage', count: 3 },
+      { id: 'butter', count: 1 }
+    ]
+  },
+  {
+    name: 'Lv.6 · Siêu Thị Mini 5×4',
+    cols: 5, rows: 4, layers: 2,
+    ruleText: 'Lấp kín 40/40 ô 3D · Kéo lùi ngón tay để rút lại nếu đặt nhầm ô.',
+    tray: [
+      { id: 'ramen', count: 10 },
+      { id: 'yogurt', count: 8 },
+      { id: 'cheese', count: 6 },
+      { id: 'milk', count: 3 },
+      { id: 'sausage', count: 3 },
+      { id: 'icecream', count: 1 }
+    ]
+  },
+  {
+    name: 'Lv.7 · Khay Cực Rộng 6×4',
+    cols: 6, rows: 4, layers: 2,
+    ruleText: 'Bàn 6×4 siêu rộng! Kéo fill 12 lon Soda thẳng tắp cực đã tay.',
+    tray: [
+      { id: 'soda', count: 12 },
+      { id: 'juice', count: 10 },
+      { id: 'croissant', count: 8 },
+      { id: 'bread', count: 4 },
+      { id: 'butter', count: 2 },
+      { id: 'pizza', count: 1 }
+    ]
+  },
+  {
+    name: 'Lv.8 · Đại Tiệc Gia Đình 6×4',
+    cols: 6, rows: 4, layers: 2,
+    ruleText: '7 loại đồ (48 ô khít)! Dùng 👁️ Góc Cao nếu cần soi toàn bộ mặt thùng.',
+    tray: [
+      { id: 'pizza', count: 2 },
+      { id: 'icecream', count: 2 },
+      { id: 'milk', count: 4 },
+      { id: 'sausage', count: 2 },
+      { id: 'apple', count: 8 },
+      { id: 'coffee', count: 6 },
+      { id: 'cheese', count: 6 }
+    ]
+  },
+  {
+    name: 'Lv.9 · Tủ Sâu 3 Tầng (5×4×3)',
+    cols: 5, rows: 4, layers: 3,
+    ruleText: 'Mở khóa TẦNG 3 (60 ô 3D)! Xếp nền tầng dưới trước để chồng lên cao.',
+    tray: [
+      { id: 'soda', count: 12 },
+      { id: 'yogurt', count: 12 },
+      { id: 'ramen', count: 10 },
+      { id: 'milk', count: 4 },
+      { id: 'bread', count: 4 },
+      { id: 'pizza', count: 2 }
+    ]
+  },
+  {
+    name: 'Lv.10 · Siêu Tủ Lạnh 6×4×3',
+    cols: 6, rows: 4, layers: 3,
+    ruleText: 'Thùng trùm cuối 72 ô (3 tầng) · 7 nhóm đồ khổng lồ!',
+    tray: [
+      { id: 'soda', count: 12 },
+      { id: 'juice', count: 12 },
+      { id: 'apple', count: 10 },
+      { id: 'coffee', count: 10 },
+      { id: 'milk', count: 5 },
+      { id: 'butter', count: 4 },
+      { id: 'pizza', count: 2 }
+    ]
+  }
+];
+
+const CELL_S = 1.05;
+const CELL_H = 0.88;
+let state = {};
+let audioCtx = null;
+let animT = 0;
+
+// --- Three.js Scene Setup ---
+const canvas = document.getElementById('cv3d');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setSize(336, 350, false);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf8eddc);
+
+const camera = new THREE.PerspectiveCamera(38, 336 / 350, 0.1, 40);
+const CAM_LOW = { pos: new THREE.Vector3(0.45, 4.9, 5.4), look: new THREE.Vector3(0, 0.52, 0.12) };
+const CAM_HIGH = { pos: new THREE.Vector3(0.1, 7.1, 2.35), look: new THREE.Vector3(0, 0.45, 0.0) };
+camera.position.copy(CAM_LOW.pos);
+camera.lookAt(CAM_LOW.look);
+
+const raycaster = new THREE.Raycaster();
+
+// Warm studio lighting
+const hemi = new THREE.HemisphereLight(0xfffbeb, 0xd6bea0, 0.85);
+scene.add(hemi);
+const dirLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
+dirLight.position.set(3.5, 8.5, 4.5);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.width = 1024;
+dirLight.shadow.mapSize.height = 1024;
+dirLight.shadow.camera.near = 1;
+dirLight.shadow.camera.far = 20;
+const dCam = 4.5;
+dirLight.shadow.camera.left = -dCam; dirLight.shadow.camera.right = dCam;
+dirLight.shadow.camera.top = dCam; dirLight.shadow.camera.bottom = -dCam;
+scene.add(dirLight);
+
+// Tabletop
+const tableMesh = new THREE.Mesh(
+  new THREE.PlaneGeometry(34, 34),
+  new THREE.MeshStandardMaterial({ color: 0xe6cfb3, roughness: 0.88 })
+);
+tableMesh.rotation.x = -Math.PI / 2;
+tableMesh.position.y = -0.06;
+tableMesh.receiveShadow = true;
+scene.add(tableMesh);
+
+let crateGroup = new THREE.Group();
+let itemsGroup = new THREE.Group();
+let slotsGroup = new THREE.Group();
+let fxGroup = new THREE.Group();
+scene.add(crateGroup, itemsGroup, slotsGroup, fxGroup);
+
+// Shared 3D ghost preview box
+const ghostMat = new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0.42 });
+const ghostMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), ghostMat);
+ghostMesh.visible = false;
+scene.add(ghostMesh);
+
+function playTone(freq, dur = 0.06, type = 'triangle', vol = 0.12) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (_) {}
+}
+
+function cellToWorld(c, r, z, w = 1, h = 1) {
+  const lvl = state.lvl;
+  const totalW = lvl.cols * CELL_S, totalD = lvl.rows * CELL_S;
+  const x = -totalW / 2 + (c + w / 2) * CELL_S;
+  const wz = -totalD / 2 + (r + h / 2) * CELL_S;
+  const y = z * CELL_H + CELL_H / 2;
+  return new THREE.Vector3(x, y, wz);
+}
+
+// --- Procedural 3D Item Meshes ---
+function matStd(color, rough = 0.45, metal = 0.08, extra = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal, ...extra });
+}
+
+function createItemMesh3D(id, w, h) {
+  const grp = new THREE.Group();
+  const bw = w * CELL_S * 0.88, bd = h * CELL_S * 0.88, bh = CELL_H * 0.86;
+
+  const addBox = (gw, gh, gd, color, x = 0, y = 0, z = 0, rough = 0.45, metal = 0.05) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd), matStd(color, rough, metal));
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+    grp.add(m); return m;
+  };
+  const addCyl = (rt, rb, ch, color, x = 0, y = 0, z = 0, rough = 0.35, metal = 0.25) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, ch, 20), matStd(color, rough, metal));
+    m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+    grp.add(m); return m;
+  };
+
+  if (id === 'soda') {
+    addCyl(0.34, 0.34, bh * 0.94, 0xef4444, 0, 0, 0, 0.25, 0.4);
+    addCyl(0.32, 0.34, 0.06, 0xe2e8f0, 0, bh * 0.46, 0, 0.2, 0.7);
+    addBox(0.22, 0.03, 0.09, 0x94a3b8, 0, bh * 0.5, 0.06, 0.2, 0.7);
+  } else if (id === 'yogurt') {
+    addCyl(0.36, 0.27, bh * 0.82, 0xfbcfe8, 0, -0.04, 0, 0.4, 0.05);
+    addCyl(0.38, 0.38, 0.07, 0xf43f5e, 0, bh * 0.39, 0, 0.35, 0.1);
+  } else if (id === 'milk') {
+    addBox(bw, bh * 0.78, bd, 0xf8fafc, 0, -0.06, 0, 0.5, 0.02);
+    addBox(bw + 0.02, bh * 0.28, bd + 0.02, 0x38bdf8, 0, -0.05, 0, 0.4, 0.05);
+    addBox(bw * 0.85, 0.14, bd * 0.55, 0xe2e8f0, 0, bh * 0.4, 0);
+    addCyl(0.11, 0.11, 0.1, 0x0284c7, bw * 0.28, bh * 0.47, 0);
+  } else if (id === 'juice') {
+    addBox(bw * 0.78, bh * 0.86, bd * 0.78, 0xf97316, 0, -0.02, 0, 0.45);
+    addBox(bw * 0.8, bh * 0.3, bd * 0.8, 0xfef3c7, 0, 0.04, 0, 0.5);
+    addCyl(0.05, 0.05, 0.16, 0xffffff, 0.12, bh * 0.46, 0);
+  } else if (id === 'apple') {
+    const sp = new THREE.Mesh(new THREE.SphereGeometry(0.35, 16, 14), matStd(0xdc2626, 0.32, 0.05));
+    sp.position.set(0, -0.02, 0); sp.castShadow = true; grp.add(sp);
+    addBox(0.06, 0.14, 0.06, 0x78350f, 0, bh * 0.42, 0);
+    addBox(0.16, 0.05, 0.09, 0x22c55e, 0.08, bh * 0.44, 0);
+  } else if (id === 'butter') {
+    addBox(bw, bh * 0.78, bd, 0xfacc15, 0, -0.05, 0, 0.4);
+    addBox(bw * 0.72, bh * 0.82, bd + 0.02, 0xfef9c3, 0, -0.05, 0, 0.5);
+  } else if (id === 'ramen') {
+    addCyl(0.38, 0.29, bh * 0.9, 0xf97316, 0, 0, 0, 0.45);
+    addCyl(0.4, 0.4, 0.06, 0xfef3c7, 0, bh * 0.44, 0);
+  } else if (id === 'sausage') {
+    addBox(bw * 0.86, bh * 0.56, bd * 0.68, 0xf59e0b, 0, -0.06, 0, 0.65);
+    const rotZ = w >= h ? Math.PI / 2 : 0;
+    const m = addCyl(0.16, 0.16, (w >= h ? bw : bd) * 0.76, 0xb91c1c, 0, 0.14, 0, 0.4, 0.05);
+    if (w >= h) m.rotation.z = rotZ; else m.rotation.x = Math.PI / 2;
+  } else if (id === 'coffee') {
+    addCyl(0.32, 0.24, bh * 0.88, 0x78350f, 0, -0.02, 0, 0.5);
+    addCyl(0.35, 0.35, 0.1, 0xf8fafc, 0, bh * 0.44, 0);
+  } else if (id === 'croissant') {
+    addBox(bw * 0.82, bh * 0.58, bd * 0.68, 0xd97706, 0, -0.06, 0, 0.6);
+    addBox(bw * 0.5, bh * 0.72, bd * 0.54, 0xf59e0b, 0, 0.02, 0, 0.6);
+  } else if (id === 'bread') {
+    addBox(bw, bh * 0.72, bd, 0xf59e0b, 0, -0.06, 0, 0.7);
+    addBox(bw * 0.92, 0.16, bd * 0.84, 0xfed7aa, 0, bh * 0.3, 0, 0.75);
+    for (let s = -1; s <= 1; s++) {
+      addBox(0.12, 0.04, bd * 0.62, 0x9a3412, s * (w > h ? 0.38 : 0), bh * 0.39, s * (h > w ? 0.38 : 0));
+    }
+  } else if (id === 'cheese') {
+    addBox(bw * 0.88, bh * 0.75, bd * 0.88, 0xfacc15, 0, -0.04, 0, 0.5);
+    addBox(0.18, 0.18, 0.18, 0xca8a04, 0.14, 0.14, 0.14);
+  } else if (id === 'icecream') {
+    addBox(bw, bh * 0.76, bd, 0xfbcfe8, 0, -0.04, 0, 0.38);
+    addBox(bw * 1.02, bh * 0.18, bd * 1.02, 0xf43f5e, 0, bh * 0.34, 0, 0.32);
+    addBox(bw * 0.52, 0.08, bd * 0.52, 0xfff1f2, 0, bh * 0.44, 0, 0.4);
+  } else if (id === 'pizza') {
+    addBox(bw, bh * 0.68, bd, 0xfef3c7, 0, -0.06, 0, 0.72);
+    addBox(bw * 0.62, 0.06, bd * 0.62, 0xdc2626, 0, bh * 0.31, 0, 0.5);
+    addBox(bw * 0.32, 0.08, bd * 0.32, 0xfacc15, 0, bh * 0.33, 0, 0.5);
+  } else {
+    addBox(bw * 0.8, bh * 0.75, bd * 0.8, 0x38bdf8, 0, 0, 0, 0.35);
+  }
+  return grp;
+}
+
+// --- Crate & Slot 3D Rebuild ---
+let crateLidMesh = null;
+let crateTapeMesh = null;
+
+function rebuildCrate3D() {
+  while (crateGroup.children.length) crateGroup.remove(crateGroup.children[0]);
+  const lvl = state.lvl;
+  const totalW = lvl.cols * CELL_S, totalD = lvl.rows * CELL_S, totalH = lvl.layers * CELL_H;
+  const t = 0.1;
+
+  // Scale camera & shadow bounds cleanly so crates from 4x3x2 to 6x4x3 fill the viewport
+  const span = Math.max(totalW * 1.06, totalD * 1.28, totalH * 1.65);
+  const s = Math.max(1, span / 4.2);
+  CAM_LOW.pos.set(0.32 * s, 4.9 * s + totalH * 0.3, 5.4 * s);
+  CAM_LOW.look.set(0, totalH * 0.42, 0.08);
+  CAM_HIGH.pos.set(0.08, 7.2 * s + totalH * 0.36, 2.35 * s);
+  CAM_HIGH.look.set(0, totalH * 0.36, 0);
+  camera.position.copy(state.highCam ? CAM_HIGH.pos : CAM_LOW.pos);
+  camLookCur.copy(state.highCam ? CAM_HIGH.look : CAM_LOW.look);
+  camera.lookAt(camLookCur);
+
+  const sd = Math.max(4.5, span * 0.95);
+  dirLight.shadow.camera.left = -sd; dirLight.shadow.camera.right = sd;
+  dirLight.shadow.camera.top = sd; dirLight.shadow.camera.bottom = -sd;
+  dirLight.shadow.camera.updateProjectionMatrix();
+
+  // Inner Floor Base
+  const floor = new THREE.Mesh(
+    new THREE.BoxGeometry(totalW + t * 2, 0.12, totalD + t * 2),
+    matStd(0xe0f2fe, 0.7)
+  );
+  floor.position.set(0, -0.06, 0);
+  floor.receiveShadow = true;
+  crateGroup.add(floor);
+
+  // Subtle floor grid tiles for clear targeting on wide 5x4 / 6x4 boards
+  const tileMat = new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.45 });
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(CELL_S * 0.92, 0.01, CELL_S * 0.92), tileMat);
+      const wp = cellToWorld(c, r, 0, 1, 1);
+      tile.position.set(wp.x, 0.005, wp.z);
+      crateGroup.add(tile);
+    }
+  }
+
+  // Acrylic Translucent Back & Side Walls + Orange Top Rim
+  const wallMat = new THREE.MeshStandardMaterial({
+    color: 0xbae6fd, transparent: true, opacity: 0.35, roughness: 0.2
+  });
+  const backW = new THREE.Mesh(new THREE.BoxGeometry(totalW + t * 2, totalH, t), wallMat);
+  backW.position.set(0, totalH / 2, -totalD / 2 - t / 2);
+  crateGroup.add(backW);
+
+  for (const sx of [-1, 1]) {
+    const sideW = new THREE.Mesh(new THREE.BoxGeometry(t, totalH, totalD), wallMat);
+    sideW.position.set(sx * (totalW / 2 + t / 2), totalH / 2, 0);
+    crateGroup.add(sideW);
+  }
+  // Low Front Cutaway Lip so front row items remain 100% clear
+  const frontLip = new THREE.Mesh(new THREE.BoxGeometry(totalW + t * 2, totalH * 0.28, t), wallMat);
+  frontLip.position.set(0, totalH * 0.14, totalD / 2 + t / 2);
+  crateGroup.add(frontLip);
+
+  // Orange top rim accent (like Neatnest)
+  const rimMat = matStd(0xf97316, 0.35);
+  const backRim = new THREE.Mesh(new THREE.BoxGeometry(totalW + t * 2.4, 0.1, t * 1.4), rimMat);
+  backRim.position.set(0, totalH, -totalD / 2 - t / 2);
+  crateGroup.add(backRim);
+  for (const sx of [-1, 1]) {
+    const sRim = new THREE.Mesh(new THREE.BoxGeometry(t * 1.4, 0.1, totalD + t), rimMat);
+    sRim.position.set(sx * (totalW / 2 + t / 2), totalH, 0);
+    crateGroup.add(sRim);
+  }
+
+  // Hidden 3D Sealing Lid & Tape (animates on Ship!)
+  crateLidMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(totalW + t * 2, 0.08, totalD + t * 2),
+    new THREE.MeshStandardMaterial({ color: 0xd4a373, transparent: true, opacity: 0.0, roughness: 0.75 })
+  );
+  crateLidMesh.position.set(0, totalH + 0.6, 0);
+  crateGroup.add(crateLidMesh);
+
+  crateTapeMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.01, 0.1, 0.42),
+    matStd(0xfde047, 0.3)
+  );
+  crateTapeMesh.visible = false;
+  crateTapeMesh.position.set(-totalW / 2, totalH + 0.08, 0);
+  crateGroup.add(crateTapeMesh);
+}
+
+// --- Core Grid Logic ---
+function initLevel(idx) {
+  const lvl = LEVELS[idx];
+  state = {
+    levelIdx: idx,
+    lvl,
+    tray: lvl.tray.map(t => ({ id: t.id, count: t.count })),
+    selectedIdx: 0,
+    rotated: false,
+    placed: [],
+    nextUid: 1,
+    paint: null,
+    drag: null,
+    highCam: state.highCam || false,
+    tapeAnim: 0,
+    sealed: false,
+    slotColliders: [],
+    placedMeshes: []
+  };
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('camBtn').textContent = state.highCam ? '👁️ Góc 3D' : '👁️ Góc Cao';
+  while (itemsGroup.children.length) itemsGroup.remove(itemsGroup.children[0]);
+  while (fxGroup.children.length) fxGroup.remove(fxGroup.children[0]);
+  rebuildCrate3D();
+  refreshSlots3D();
+  renderUI();
+}
+
+function resetLevel() { initLevel(state.levelIdx); }
+function prevLevel() { initLevel((state.levelIdx - 1 + LEVELS.length) % LEVELS.length); }
+function nextLevel() { initLevel((state.levelIdx + 1) % LEVELS.length); }
+
+function toggleCamera() {
+  state.highCam = !state.highCam;
+  document.getElementById('camBtn').textContent = state.highCam ? '👁️ Góc 3D' : '👁️ Góc Cao';
+}
+
+function getDims(id, rot) {
+  const it = ITEMS[id];
+  return rot ? { w: it.h, h: it.w } : { w: it.w, h: it.h };
+}
+
+function getOccupant(c, r, z) {
+  for (const p of state.placed) {
+    if (p.z === z && c >= p.c && c < p.c + p.w && r >= p.r && r < p.r + p.h) return p;
+  }
+  return null;
+}
+
+function canPlaceAt(itemId, c, r, z, w, h) {
+  const lvl = state.lvl;
+  if (c < 0 || r < 0 || z < 0 || c + w > lvl.cols || r + h > lvl.rows || z >= lvl.layers) return false;
+  for (let dc = 0; dc < w; dc++) {
+    for (let dr = 0; dr < h; dr++) {
+      if (getOccupant(c + dc, r + dr, z)) return false;
+      if (z > 0 && !getOccupant(c + dc, r + dr, z - 1)) return false;
+    }
+  }
+  return true;
+}
+
+function findSmartFit3D(c, r, z, itemId, prefRot) {
+  const d1 = getDims(itemId, prefRot);
+  if (canPlaceAt(itemId, c, r, z, d1.w, d1.h)) return { c, r, z, w: d1.w, h: d1.h, rot: prefRot, ok: true };
+  if (d1.w > 1 && canPlaceAt(itemId, c - 1, r, z, d1.w, d1.h)) return { c: c - 1, r, z, w: d1.w, h: d1.h, rot: prefRot, ok: true };
+  if (d1.h > 1 && canPlaceAt(itemId, c, r - 1, z, d1.w, d1.h)) return { c, r: r - 1, z, w: d1.w, h: d1.h, rot: prefRot, ok: true };
+  if (d1.w > 1 && d1.h > 1 && canPlaceAt(itemId, c - 1, r - 1, z, d1.w, d1.h)) return { c: c - 1, r: r - 1, z, w: d1.w, h: d1.h, rot: prefRot, ok: true };
+
+  const it = ITEMS[itemId];
+  if (it.w !== it.h) {
+    const d2 = getDims(itemId, !prefRot);
+    if (canPlaceAt(itemId, c, r, z, d2.w, d2.h)) return { c, r, z, w: d2.w, h: d2.h, rot: !prefRot, ok: true };
+    if (d2.w > 1 && canPlaceAt(itemId, c - 1, r, z, d2.w, d2.h)) return { c: c - 1, r, z, w: d2.w, h: d2.h, rot: !prefRot, ok: true };
+    if (d2.h > 1 && canPlaceAt(itemId, c, r - 1, z, d2.w, d2.h)) return { c, r: r - 1, z, w: d2.w, h: d2.h, rot: !prefRot, ok: true };
+  }
+  return { c, r, z, w: d1.w, h: d1.h, rot: prefRot, ok: false };
+}
+
+function evaluateCrate() {
+  const totalCells = state.lvl.cols * state.lvl.rows * state.lvl.layers;
+  const filledCells = state.placed.reduce((s, p) => s + p.w * p.h, 0);
+  const totalTarget = filledCells + state.tray.reduce((s, t) => s + t.count * ITEMS[t.id].w * ITEMS[t.id].h, 0);
+  const remaining = state.tray.reduce((s, t) => s + t.count, 0);
+  const canShip = remaining === 0;
+  return { filledCells, totalTarget, totalCells, remaining, canShip, stars: canShip ? 3 : 0 };
+}
+
+function refreshSlots3D() {
+  while (slotsGroup.children.length) slotsGroup.remove(slotsGroup.children[0]);
+  while (fxGroup.children.length) fxGroup.remove(fxGroup.children[0]);
+  state.slotColliders = [];
+
+  const lvl = state.lvl;
+  const layerColors = [0x0284c7, 0x0ea5e9, 0x10b981];
+  const layerOpacity = [0.14, 0.24, 0.28];
+
+  // Build glowing 3D landing pads at the lowest open height z (0..layers-1) per column
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      let targetZ = 0;
+      while (targetZ < lvl.layers && getOccupant(c, r, targetZ)) targetZ++;
+      if (targetZ >= lvl.layers) continue;
+
+      const pos = cellToWorld(c, r, targetZ, 1, 1);
+      const pad = new THREE.Mesh(
+        new THREE.BoxGeometry(CELL_S * 0.86, 0.05, CELL_S * 0.86),
+        new THREE.MeshBasicMaterial({ color: layerColors[targetZ] || 0x0ea5e9, transparent: true, opacity: layerOpacity[targetZ] || 0.22 })
+      );
+      pad.position.set(pos.x, targetZ * CELL_H + 0.03, pos.z);
+      pad.userData = { c, r, z: targetZ };
+      slotsGroup.add(pad);
+      state.slotColliders.push(pad);
+    }
+  }
+}
+
+function placeItem3D(trayIdx, c, r, z, w, h, overrideId = null) {
+  const id = overrideId || (state.tray[trayIdx] ? state.tray[trayIdx].id : null);
+  if (!id || !canPlaceAt(id, c, r, z, w, h)) return null;
+  if (overrideId === null) {
+    const slot = state.tray[trayIdx];
+    if (!slot || slot.count <= 0) return null;
+    slot.count--;
+  }
+
+  const uid = state.nextUid++;
+  const mesh = createItemMesh3D(id, w, h);
+  const wp = cellToWorld(c, r, z, w, h);
+  mesh.position.set(wp.x, wp.y + 1.4, wp.z);
+  mesh.userData = { uid };
+
+  // Invisible hit collider box for instant reliable tap-to-pick-up
+  const hitMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w * CELL_S * 0.92, CELL_H * 0.92, h * CELL_S * 0.92),
+    new THREE.MeshBasicMaterial({ visible: false })
+  );
+  hitMesh.userData = { uid };
+  mesh.add(hitMesh);
+
+  itemsGroup.add(mesh);
+  const p = { uid, id, trayIdx, c, r, z, w, h, mesh, hitMesh, targetY: wp.y, dropAnim: 0 };
+  state.placed.push(p);
+  state.placedMeshes.push(hitMesh);
+
+  const pitch = 440 + (state.paint ? state.paint.strokeUids.length * 55 : 0);
+  playTone(pitch, 0.065, 'triangle', 0.14);
+
+  refreshSlots3D();
+  renderUI();
+  return p;
+}
+
+function removePlacedByUid(uid) {
+  const idx = state.placed.findIndex(p => p.uid === uid);
+  if (idx < 0) return null;
+  const p = state.placed[idx];
+  for (let dc = 0; dc < p.w; dc++) {
+    for (let dr = 0; dr < p.h; dr++) {
+      if (getOccupant(p.c + dc, p.r + dr, p.z + 1)) {
+        showTip('Gỡ món tầng trên trước nhé!');
+        return null;
+      }
+    }
+  }
+  state.placed.splice(idx, 1);
+  state.placedMeshes = state.placed.map(item => item.hitMesh);
+  itemsGroup.remove(p.mesh);
+  if (p.trayIdx >= 0 && state.tray[p.trayIdx]) {
+    state.tray[p.trayIdx].count++;
+    state.selectedIdx = p.trayIdx;
+  }
+  playTone(300, 0.05, 'sine', 0.1);
+  refreshSlots3D();
+  renderUI();
+  return p;
+}
+
+function undoLast() {
+  if (state.sealed || state.placed.length === 0) return;
+  removePlacedByUid(state.placed[state.placed.length - 1].uid);
+}
+
+function rotateSelected() {
+  if (state.sealed) return;
+  const slot = state.tray[state.selectedIdx];
+  if (!slot || ITEMS[slot.id].w === ITEMS[slot.id].h) return;
+  state.rotated = !state.rotated;
+  playTone(580, 0.04, 'triangle', 0.08);
+  renderUI();
+}
+
+function sealCrate() {
+  const ev = evaluateCrate();
+  if (!ev.canShip || state.sealed) return;
+  state.sealed = true;
+  state.tapeAnim = 0.001;
+  ghostMesh.visible = false;
+  playTone(523, 0.08, 'triangle', 0.15);
+  setTimeout(() => playTone(659, 0.08, 'triangle', 0.15), 80);
+  setTimeout(() => playTone(784, 0.16, 'triangle', 0.16), 160);
+}
+
+// --- Finger Drag-to-Fill plane helper on locked layer z ---
+const _dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _planeHit = new THREE.Vector3();
+
+function worldToCellOnLayer(cx, cy, z) {
+  raycaster.setFromCamera(pointerNDC(cx, cy), camera);
+  _dragPlane.constant = -(z * CELL_H + 0.03);
+  if (!raycaster.ray.intersectPlane(_dragPlane, _planeHit)) return null;
+  const lvl = state.lvl;
+  const totalW = lvl.cols * CELL_S, totalD = lvl.rows * CELL_S;
+  const fx = (_planeHit.x + totalW / 2) / CELL_S;
+  const fz = (_planeHit.z + totalD / 2) / CELL_S;
+  const c = Math.floor(fx), r = Math.floor(fz);
+  if (c < 0 || c >= lvl.cols || r < 0 || r >= lvl.rows) return null;
+  const dx = fx - (c + 0.5), dz = fz - (r + 0.5);
+  return { c, r, z, distFromCenter: Math.hypot(dx, dz) };
+}
+
+function stepFingerPaint(cx, cy) {
+  const pt = state.paint;
+  if (!pt || !pt.active || state.sealed) return;
+  const offY = pt.pointerType === 'touch' ? -24 : 0;
+  const cell = worldToCellOnLayer(cx, cy + offY, pt.lockZ);
+  if (!cell) return;
+  const key = `${cell.c},${cell.r}`;
+  if (key === pt.lastCellKey) return;
+
+  // Backtrack: pull finger safely inside previous cell (hysteresis < 0.43 avoids border jitter)
+  if (pt.strokeUids.length >= 2) {
+    const prevUid = pt.strokeUids[pt.strokeUids.length - 2];
+    const prevItem = state.placed.find(p => p.uid === prevUid);
+    if (prevItem && prevItem.c === cell.c && prevItem.r === cell.r) {
+      if (cell.distFromCenter < 0.43) {
+        const lastUid = pt.strokeUids.pop();
+        removePlacedByUid(lastUid);
+        pt.lastCellKey = key;
+      }
+      return;
+    }
+  }
+
+  pt.lastCellKey = key;
+  const slot = state.tray[pt.trayIdx];
+  if (!slot || slot.count <= 0) return;
+  if (canPlaceAt(pt.itemId, cell.c, cell.r, pt.lockZ, 1, 1)) {
+    const placed = placeItem3D(pt.trayIdx, cell.c, cell.r, pt.lockZ, 1, 1);
+    if (placed) pt.strokeUids.push(placed.uid);
+  }
+}
+
+let tipTimer = null;
+function showTip(txt) {
+  const el = document.getElementById('tipBadge');
+  el.textContent = txt;
+  el.classList.add('show');
+  clearTimeout(tipTimer);
+  tipTimer = setTimeout(() => el.classList.remove('show'), 1400);
+}
+
+function showWinModal() {
+  const next = state.levelIdx + 1 < LEVELS.length;
+  document.getElementById('modalTitle').textContent = '📦 Đã Đóng Nắp 3D · ⭐⭐⭐';
+  document.getElementById('modalBody').innerHTML =
+    `Hoàn tất <b>${LEVELS[state.levelIdx].name}</b>!<br>Xếp đầy gọn gàng 100% đơn hàng.`;
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = next ? `Sang Level ${state.levelIdx + 2} →` : 'Chơi Lại Từ Level 1';
+  btn.onclick = () => initLevel(next ? state.levelIdx + 1 : 0);
+  document.getElementById('overlay').classList.add('show');
+}
+
+function toggleRules() {
+  document.getElementById('modalTitle').textContent = '📖 Luật Fill The Crate 3D';
+  document.getElementById('modalBody').innerHTML =
+    '• <b>1. Tap chọn món</b> dưới khay → <b>2. Kéo ngón tay</b> lướt trên các ô 3D phát sáng để rải nối tiếp (kéo lùi để rút lại).<br>' +
+    '• <b>Món lớn 2×1 &amp; 2×2:</b> Chạm vào ô hoặc kéo thả từ khay, bấm <b>↻ Xoay 90°</b> để đổi chiều.<br>' +
+    '• <b>3D Nhiều Tầng:</b> Xếp tầng dưới xong sẽ mở khóa các ô tầng 2 và tầng 3; bấm <b>👁️ Góc Cao</b> để đổi góc nhìn.<br>' +
+    '• <b>Tap món 3D</b> trong thùng để nhặt ra · Bấm <b>Next ▶</b> trên góc bất kỳ lúc nào để chuyển màn.';
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = 'Đóng & Xếp Tiếp';
+  btn.onclick = () => document.getElementById('overlay').classList.remove('show');
+  document.getElementById('overlay').classList.add('show');
+}
+
+// --- Raycast & Input ---
+function pointerNDC(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  return new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
+}
+
+function raycastSlot(cx, cy) {
+  raycaster.setFromCamera(pointerNDC(cx, cy), camera);
+  const hits = raycaster.intersectObjects(state.slotColliders, false);
+  return hits.length > 0 ? { ...hits[0].object.userData, dist: hits[0].distance } : null;
+}
+
+function raycastPlaced(cx, cy) {
+  raycaster.setFromCamera(pointerNDC(cx, cy), camera);
+  const hits = raycaster.intersectObjects(state.placedMeshes, false);
+  return hits.length > 0 ? { uid: hits[0].object.userData.uid, dist: hits[0].distance } : null;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (state.sealed) return;
+
+  const placedHit = raycastPlaced(e.clientX, e.clientY);
+  const slotHit = raycastSlot(e.clientX, e.clientY);
+
+  // Pick whichever 3D target is genuinely closer to camera (prevents picking up bottom item when clicking top slot pad)
+  if (placedHit && (!slotHit || placedHit.dist < slotHit.dist - 0.04)) {
+    removePlacedByUid(placedHit.uid);
+    return;
+  }
+
+  if (!slotHit) {
+    if (placedHit) removePlacedByUid(placedHit.uid);
+    return;
+  }
+
+  if (!state.tray[state.selectedIdx] || state.tray[state.selectedIdx].count <= 0) {
+    const nextIdx = state.tray.findIndex(t => t.count > 0);
+    if (nextIdx >= 0) state.selectedIdx = nextIdx;
+  }
+  const slot = state.tray[state.selectedIdx];
+  if (!slot || slot.count <= 0) return;
+
+  const it = ITEMS[slot.id];
+  if (it.w === 1 && it.h === 1) {
+    if (canPlaceAt(slot.id, slotHit.c, slotHit.r, slotHit.z, 1, 1)) {
+      const p = placeItem3D(state.selectedIdx, slotHit.c, slotHit.r, slotHit.z, 1, 1);
+      if (p) {
+        state.paint = {
+          active: true,
+          trayIdx: state.selectedIdx,
+          itemId: slot.id,
+          lockZ: slotHit.z,
+          strokeUids: [p.uid],
+          lastCellKey: `${slotHit.c},${slotHit.r}`,
+          pointerType: e.pointerType || 'mouse'
+        };
+      }
+    }
+  } else {
+    const fit = findSmartFit3D(slotHit.c, slotHit.r, slotHit.z, slot.id, state.rotated);
+    if (fit.ok) placeItem3D(state.selectedIdx, fit.c, fit.r, fit.z, fit.w, fit.h);
+    else { playTone(180, 0.06, 'sawtooth', 0.08); showTip('Chưa đủ chỗ cho ' + it.name); }
+  }
+});
+
+window.addEventListener('pointermove', e => {
+  if (state.paint && state.paint.active && !state.sealed) {
+    stepFingerPaint(e.clientX, e.clientY);
+    return;
+  }
+  const dr = state.drag;
+  if (!dr || state.sealed) return;
+  if (Math.hypot(e.clientX - dr.startX, e.clientY - dr.startY) > 7) dr.movedFar = true;
+  const offY = dr.pointerType === 'touch' ? -36 : 0;
+  const hit = raycastSlot(e.clientX, e.clientY + offY);
+  if (hit && dr.movedFar) {
+    const fit = findSmartFit3D(hit.c, hit.r, hit.z, dr.itemId, state.rotated);
+    dr.target = fit;
+    const wp = cellToWorld(fit.c, fit.r, fit.z, fit.w, fit.h);
+    ghostMesh.visible = true;
+    ghostMesh.scale.set(fit.w * CELL_S * 0.9, CELL_H * 0.88, fit.h * CELL_S * 0.9);
+    ghostMesh.position.copy(wp);
+    ghostMat.color.setHex(fit.ok ? 0x22c55e : 0xdc2626);
+  } else {
+    dr.target = null;
+    ghostMesh.visible = false;
+  }
+});
+
+function endPointer() {
+  if (state.paint) state.paint = null;
+  const dr = state.drag;
+  if (!dr) return;
+  state.drag = null;
+  ghostMesh.visible = false;
+  if (!dr.movedFar) {
+    if (dr.wasSelected && ITEMS[dr.itemId].w !== ITEMS[dr.itemId].h) rotateSelected();
+    return;
+  }
+  if (dr.target && dr.target.ok) {
+    placeItem3D(dr.trayIdx, dr.target.c, dr.target.r, dr.target.z, dr.target.w, dr.target.h);
+  }
+}
+window.addEventListener('pointerup', endPointer);
+window.addEventListener('pointercancel', endPointer);
+
+function renderUI() {
+  const lvl = state.lvl;
+  const ev = evaluateCrate();
+  document.getElementById('lvlBadge').textContent = `Lv. ${state.levelIdx + 1} / ${LEVELS.length}`;
+  document.getElementById('lvlTitle').textContent = lvl.name;
+  document.getElementById('ruleLine').textContent = lvl.ruleText;
+  document.getElementById('remainTxt').textContent = `Còn: ${ev.remaining} món`;
+  document.getElementById('starsPill').textContent = ev.canShip ? '⭐⭐⭐ Sẵn sàng!' : `${ev.filledCells} / ${ev.totalTarget} ô`;
+
+  document.getElementById('bonusStatus').textContent = ev.canShip
+    ? '✅ Đầy đơn — Bấm Đóng Nắp 3D!'
+    : `📦 Thùng ${lvl.cols}×${lvl.rows}×${lvl.layers} (${ev.totalCells} ô) · Tap chọn → Kéo fill`;
+  document.getElementById('warnStatus').textContent = '';
+
+  const selSlot = state.tray[state.selectedIdx];
+  const selItem = selSlot ? ITEMS[selSlot.id] : null;
+  document.getElementById('rotBtn').disabled = !selItem || selItem.w === selItem.h;
+  document.getElementById('undoBtn').disabled = state.placed.length === 0 || state.sealed;
+
+  const shipBtn = document.getElementById('shipBtn');
+  shipBtn.disabled = !ev.canShip || state.sealed;
+  shipBtn.classList.toggle('ship', ev.canShip && !state.sealed);
+
+  const grid = document.getElementById('trayGrid');
+  grid.style.gridTemplateColumns = `repeat(${state.tray.length}, 1fr)`;
+  const needRebuild = grid.dataset.lvl !== String(state.levelIdx) || grid.children.length !== state.tray.length;
+
+  if (needRebuild) {
+    grid.dataset.lvl = String(state.levelIdx);
+    grid.innerHTML = state.tray.map((slot, i) => {
+      const it = ITEMS[slot.id];
+      const canRot = it.w !== it.h;
+      return `
+        <div class="tray-slot" data-tidx="${i}">
+          <span class="cnt-badge">×${slot.count}</span>
+          ${canRot ? `<span class="rot-badge">↔</span>` : ''}
+          <div style="font-size:1.25rem;line-height:1">${it.emoji}</div>
+          <div class="slot-name">${it.name}</div>
+          <div class="slot-size">${it.w}×${it.h}</div>
+        </div>
+      `;
+    }).join('');
+
+    for (const el of grid.querySelectorAll('.tray-slot')) {
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (state.sealed) return;
+        const idx = Number(el.dataset.tidx);
+        const slot = state.tray[idx];
+        if (!slot || slot.count <= 0) return;
+        const wasSelected = state.selectedIdx === idx;
+        state.selectedIdx = idx;
+        state.drag = {
+          trayIdx: idx, itemId: slot.id, wasSelected,
+          startX: e.clientX, startY: e.clientY,
+          pointerType: e.pointerType || 'mouse', movedFar: false, target: null
+        };
+        renderUI();
+      });
+    }
+  }
+
+  for (let i = 0; i < state.tray.length; i++) {
+    const el = grid.children[i]; if (!el) continue;
+    const slot = state.tray[i];
+    const isSel = i === state.selectedIdx;
+    const d = getDims(slot.id, isSel ? state.rotated : false);
+    el.className = `tray-slot ${slot.count === 0 ? 'empty' : ''} ${isSel ? 'active' : ''}`;
+    const cb = el.querySelector('.cnt-badge'); if (cb) cb.textContent = `×${slot.count}`;
+    const rb = el.querySelector('.rot-badge'); if (rb) rb.textContent = (isSel && state.rotated) ? '↕' : '↔';
+    const sb = el.querySelector('.slot-size'); if (sb) sb.textContent = `${d.w}×${d.h}`;
+  }
+}
+
+// --- Main 3D Render Loop ---
+let lastT = performance.now();
+const camLookCur = CAM_LOW.look.clone();
+
+function animate(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+  animT += dt;
+
+  // Smooth camera transition between 3D Perspective & High View
+  const tgt = state.highCam ? CAM_HIGH : CAM_LOW;
+  camera.position.lerp(tgt.pos, Math.min(1, dt * 8));
+  camLookCur.lerp(tgt.look, Math.min(1, dt * 8));
+  camera.lookAt(camLookCur);
+
+  // Animate drop bounce of placed 3D items
+  for (const p of state.placed) {
+    if (p.dropAnim < 1) {
+      p.dropAnim = Math.min(1, p.dropAnim + dt * 6);
+      const easeOut = 1 - Math.pow(1 - p.dropAnim, 3);
+      p.mesh.position.y = p.targetY + (1 - easeOut) * 1.4;
+      const bounce = 1 + Math.sin(p.dropAnim * Math.PI) * 0.08;
+      p.mesh.scale.set(bounce, 2 - bounce, bounce);
+    } else {
+      p.mesh.position.y = p.targetY;
+      p.mesh.scale.set(1, 1, 1);
+    }
+  }
+
+  // Rotate floating 3D combo hearts
+  for (const fx of fxGroup.children) {
+    if (fx.geometry && fx.geometry.type === 'OctahedronGeometry') fx.rotation.y += dt * 2.4;
+  }
+
+  // ASMR 3D Lid + Tape Closing Animation
+  if (state.sealed && state.tapeAnim > 0) {
+    state.tapeAnim = Math.min(1, state.tapeAnim + dt * 1.6);
+    const totalW = state.lvl.cols * CELL_S + 0.2;
+    const totalH = state.lvl.layers * CELL_H;
+    const lidP = Math.min(1, state.tapeAnim * 1.6);
+    crateLidMesh.material.opacity = lidP * 0.92;
+    crateLidMesh.position.y = totalH + 0.04 + (1 - lidP) * 0.6;
+    if (state.tapeAnim > 0.45) {
+      const tp = Math.min(1, (state.tapeAnim - 0.45) / 0.55);
+      crateTapeMesh.visible = true;
+      crateTapeMesh.scale.x = Math.max(1, tp * totalW * 100);
+      crateTapeMesh.position.x = -totalW / 2 + (tp * totalW) / 2;
+    }
+    if (state.tapeAnim >= 1 && !document.getElementById('overlay').classList.contains('show')) {
+      showWinModal();
+    }
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+
+initLevel(0);
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

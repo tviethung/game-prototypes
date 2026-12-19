@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>NeatStack! Drag-Paint ×N (09)</title>
+  <style>
+    :root {
+      --bg: #fdf6ea;
+      --card: #ffffff;
+      --border: #e2cfb6;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --accent: #0ea5e9;
+      --good: #16a34a;
+      --bad: #dc2626;
+      --purple: #7c3aed;
+      --gold: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      height: 100%; background: radial-gradient(circle at top, #403224, #1c140e);
+      color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .phone {
+      width: 100%; max-width: 420px; height: 100dvh; max-height: 860px;
+      background: linear-gradient(180deg, #fffdf7 0%, #faefe0 65%, #efdec7 100%);
+      border: 3px solid #d6bea0;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 10px 12px 12px; position: relative; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    @media (min-width: 460px) { .phone { border-radius: 30px; height: 94dvh; } }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pill-btn {
+      background: var(--card); border: 2px solid var(--border); color: var(--ink);
+      border-radius: 10px; padding: 5px 10px; font-size: 0.75rem; font-weight: 800;
+      cursor: pointer; text-decoration: none; box-shadow: 0 2px 0 var(--border);
+    }
+    .pill-btn:active { transform: translateY(2px); box-shadow: none; }
+    .lvl-badge {
+      font-size: 0.82rem; font-weight: 900; background: #fef3c7; color: #92400e;
+      padding: 5px 13px; border-radius: 999px; border: 2px solid #fcd34d;
+      box-shadow: 0 2px 0 #f59e0b;
+    }
+
+    .hud-card {
+      margin-top: 6px; background: var(--card); border: 2px solid var(--border);
+      border-radius: 14px; padding: 7px 10px; display: flex; flex-direction: column; gap: 5px;
+      box-shadow: 0 3px 0 rgba(180,145,105,0.2);
+    }
+    .prog-row { display: flex; justify-content: space-between; font-size: 0.78rem; align-items: center; font-weight: 700; }
+    .remain-pill {
+      background: #e0f2fe; color: #0369a1; border: 1.5px solid #7dd3fc;
+      padding: 2px 9px; border-radius: 999px; font-weight: 900; font-size: 0.76rem;
+    }
+    .rule-line {
+      font-size: 0.7rem; font-weight: 700; color: #5b21b6; background: #f3e8ff;
+      border: 1.5px solid #d8b4fe; border-radius: 8px; padding: 4px 8px; text-align: center;
+    }
+    .status-row {
+      display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; font-weight: 800;
+      gap: 6px; min-height: 18px;
+    }
+    .st-good { color: var(--good); }
+    .st-warn { color: var(--bad); }
+
+    /* Center Stage */
+    .stage-area {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 0; position: relative; padding: 2px 0;
+    }
+    canvas {
+      border-radius: 18px; border: 2px solid #d6bea0; touch-action: none;
+      display: block; max-width: 100%; max-height: 100%;
+      box-shadow: 0 8px 20px rgba(80,55,30,0.12);
+      background: #fffcf5;
+    }
+
+    /* Bottom Tray with xN Badges */
+    .tray-dock {
+      background: #334155; border: 2px solid #1e293b; border-radius: 18px;
+      padding: 8px; display: flex; flex-direction: column; gap: 6px; touch-action: none;
+      box-shadow: 0 4px 0 #1e293b;
+    }
+    .tray-head {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.66rem; font-weight: 800; color: #cbd5e1; padding: 0 4px;
+    }
+    .tray-scroll {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    }
+    .tray-slot {
+      background: #fffdf7; border: 2px solid #cbd5e1; border-radius: 12px;
+      padding: 6px 3px 5px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 2px; position: relative; cursor: grab;
+      box-shadow: 0 3px 0 #94a3b8; transition: transform .08s, border-color .1s, opacity .15s;
+      min-height: 70px; touch-action: none;
+    }
+    .tray-slot.active { border-color: #0ea5e9; background: #f0f9ff; box-shadow: 0 3px 0 #0284c7; transform: translateY(-2px); }
+    .tray-slot.empty { opacity: 0.32; cursor: default; box-shadow: none; background: #e2e8f0; }
+    .cnt-badge {
+      position: absolute; top: -6px; right: -4px;
+      background: #0284c7; color: #fff; border: 2px solid #fff;
+      border-radius: 999px; font-size: 0.68rem; font-weight: 900;
+      padding: 1px 6px; box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    }
+    .tray-slot.empty .cnt-badge { background: #64748b; }
+    .rot-badge {
+      position: absolute; top: 3px; left: 4px; font-size: 0.6rem; font-weight: 900; color: #d97706;
+    }
+    .slot-name { font-size: 0.64rem; font-weight: 800; color: #1e293b; text-align: center; line-height: 1.1; }
+    .slot-size { font-size: 0.56rem; font-weight: 700; color: #64748b; }
+
+    .dock-actions { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 6px; }
+    .dock-btn {
+      padding: 8px 6px; border-radius: 10px; border: 2px solid #cbd5e1;
+      background: #fff; color: var(--ink); font-size: 0.74rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 3px 0 #94a3b8;
+    }
+    .dock-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #94a3b8; }
+    .dock-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .dock-btn.done { background: #4ade80; border-color: #15803d; color: #052e16; box-shadow: 0 3px 0 #15803d; }
+
+    .hint-line { font-size: 0.63rem; color: #cbd5e1; text-align: center; font-weight: 600; }
+
+    /* Modal */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(25, 18, 12, 0.74); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; z-index: 40; padding: 18px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--card); border: 3px solid var(--border); border-radius: 20px;
+      padding: 20px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #38bdf8, #0ea5e9); color: #ffffff;
+      border: 2px solid #0284c7; border-radius: 12px; padding: 12px;
+      font-weight: 900; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 0 #0369a1;
+    }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #0369a1; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div>
+      <div class="top-bar">
+        <a class="pill-btn" href="./index.html">← Menu</a>
+        <span class="lvl-badge" id="lvlBadge">Lv. 1 / 4</span>
+        <div style="display:flex;gap:6px">
+          <button class="pill-btn" onclick="toggleRules()">Luật</button>
+          <button class="pill-btn" onclick="resetLevel()">↺</button>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <div class="prog-row">
+          <span id="lvlTitle">Khởi Động Khay Mát</span>
+          <span class="remain-pill" id="remainTxt">Còn: 10 món</span>
+        </div>
+        <div class="rule-line" id="ruleLine">Kéo món từ khay lên ô xanh — giữ tay lướt để rải cả loạt ×N!</div>
+        <div class="status-row">
+          <span id="bonusStatus" class="st-good">✨ Sẵn sàng xếp</span>
+          <span id="warnStatus" class="st-warn"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="stage-area">
+      <canvas id="cv" width="336" height="360"></canvas>
+    </div>
+
+    <div class="tray-dock">
+      <div class="tray-head">
+        <span>KHAY ĐỒ (KÉO LƯỚT ĐỂ RẢI ×N)</span>
+        <span id="layerHint">Xếp được 2 tầng</span>
+      </div>
+      <div class="tray-scroll" id="trayGrid"></div>
+      <div class="dock-actions">
+        <button class="dock-btn" id="rotBtn" onclick="rotateSelected()">↻ Xoay 90°</button>
+        <button class="dock-btn" id="undoBtn" onclick="undoLast()">↩ Lùi 1</button>
+        <button class="dock-btn" id="clearBtn" onclick="clearBin()">🧹 Gỡ Hết</button>
+      </div>
+      <div class="hint-line">Giữ &amp; lướt qua các ô để rải ×N · Kéo ngược lại để thu · Tap món trong hộp để nhặt ra!</div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="modalTitle"></h2>
+        <p id="modalBody" style="color:var(--muted);font-size:0.86rem;line-height:1.55"></p>
+        <button class="btn-primary" id="modalBtn"></button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const W = 336, H = 360;
+
+const ITEMS = {
+  soda:      { id: 'soda', name: 'Lon Soda', emoji: '🥫', w: 1, h: 1, color: '#ef4444', topColor: '#fca5a5', sideColor: '#b91c1c', solid: true, price: 10 },
+  yogurt:    { id: 'yogurt', name: 'Sữa Chua', emoji: '🧁', w: 1, h: 1, color: '#f472b6', topColor: '#fbcfe8', sideColor: '#db2777', solid: true, price: 10 },
+  juice:     { id: 'juice', name: 'Nước Ép', emoji: '🧃', w: 2, h: 1, color: '#fb923c', topColor: '#fed7aa', sideColor: '#c2410c', solid: true, price: 18 },
+  ice:       { id: 'ice', name: 'Đá Khô', emoji: '❄️', w: 1, h: 1, color: '#38bdf8', topColor: '#bae6fd', sideColor: '#0284c7', solid: true, coldSource: true, price: 5 },
+  meat:      { id: 'meat', name: 'Thịt Đông', emoji: '🥩', w: 1, h: 1, color: '#e11d48', topColor: '#fecdd3', sideColor: '#9f1239', solid: true, needsCold: true, price: 16 },
+  veggie:    { id: 'veggie', name: 'Rau Tươi', emoji: '🥬', w: 1, h: 1, color: '#22c55e', topColor: '#bbf7d0', sideColor: '#15803d', solid: true, coldSensitive: true, price: 14 },
+  butter:    { id: 'butter', name: 'Hộp Bơ', emoji: '🧈', w: 2, h: 1, color: '#facc15', topColor: '#fef08a', sideColor: '#ca8a04', solid: true, price: 18 },
+  egg:       { id: 'egg', name: 'Vỉ Trứng', emoji: '🥚', w: 2, h: 1, color: '#e7d7c1', topColor: '#fffbeb', sideColor: '#a89074', solid: false, fragile: true, price: 24 },
+  ramen:     { id: 'ramen', name: 'Mì Ly', emoji: '🍜', w: 1, h: 1, color: '#f97316', topColor: '#ffedd5', sideColor: '#c2410c', solid: true, pairTag: 'ramen', price: 14 },
+  sausage:   { id: 'sausage', name: 'Xúc Xích', emoji: '🌭', w: 1, h: 1, color: '#dc2626', topColor: '#fecaca', sideColor: '#991b1b', solid: true, pairTag: 'sausage', price: 12 },
+  coffee:    { id: 'coffee', name: 'Cà Phê', emoji: '☕', w: 1, h: 1, color: '#78350f', topColor: '#d6bfa8', sideColor: '#451a03', solid: true, pairTag: 'coffee', price: 14 },
+  croissant: { id: 'croissant', name: 'Bánh Sừng', emoji: '🥐', w: 1, h: 1, color: '#d97706', topColor: '#fde68a', sideColor: '#92400e', solid: true, pairTag: 'croissant', price: 14 },
+  bread:     { id: 'bread', name: 'Bánh Mì', emoji: '🍞', w: 2, h: 1, color: '#f59e0b', topColor: '#fed7aa', sideColor: '#b45309', solid: true, pairTag: 'bread', price: 16 },
+  cheese:    { id: 'cheese', name: 'Phô Mai', emoji: '🧀', w: 1, h: 1, color: '#eab308', topColor: '#fef08a', sideColor: '#a16207', solid: true, pairTag: 'cheese', price: 12 }
+};
+
+const LEVELS = [
+  {
+    name: 'Lv.1 · Kéo Rải Liên Tiếp ×N',
+    cols: 3, rows: 2, layers: 2,
+    goldLayer: null,
+    ruleText: 'Giữ & lướt qua ô xanh để rải liền mạch ×4! Xoay Nước Ép 90° khi cần.',
+    tray: [
+      { id: 'soda', count: 4 },
+      { id: 'juice', count: 2 },
+      { id: 'yogurt', count: 4 }
+    ],
+    minCombos: 0
+  },
+  {
+    name: 'Lv.2 · Sương Lạnh & Trứng Dễ Vỡ',
+    cols: 4, rows: 2, layers: 2,
+    goldLayer: null,
+    ruleText: '🥩 Thịt cần nằm sát ❄️ Đá · 🥬 Rau & 🥚 Trứng tránh sương xanh · Không đè lên Trứng!',
+    tray: [
+      { id: 'ice', count: 2 },
+      { id: 'meat', count: 4 },
+      { id: 'butter', count: 2 },
+      { id: 'veggie', count: 4 },
+      { id: 'egg', count: 1 }
+    ],
+    minCombos: 0
+  },
+  {
+    name: 'Lv.3 · Tủ Konbini: Kệ Vàng & Combo Tim',
+    cols: 4, rows: 2, layers: 2,
+    goldLayer: 1,
+    ruleText: 'Rải 🍜 Mì sát 🌭 Xúc xích & ☕ Cà phê sát 🥐 Bánh để nổ ≥4 Tim! Kệ trên phát sáng vàng.',
+    tray: [
+      { id: 'ramen', count: 4 },
+      { id: 'sausage', count: 4 },
+      { id: 'coffee', count: 2 },
+      { id: 'croissant', count: 2 },
+      { id: 'juice', count: 2 }
+    ],
+    minCombos: 4
+  },
+  {
+    name: 'Lv.4 · Thử Thách Tổng Hợp',
+    cols: 4, rows: 2, layers: 2,
+    goldLayer: 1,
+    ruleText: '🥩 sát ❄️ Đá · 🍞 sát 🧀 ăn ≥2 Tim · 🥚 Trứng ở tầng trên & tránh sương lạnh!',
+    tray: [
+      { id: 'ice', count: 2 },
+      { id: 'meat', count: 4 },
+      { id: 'bread', count: 2 },
+      { id: 'cheese', count: 4 },
+      { id: 'egg', count: 1 }
+    ],
+    minCombos: 2
+  }
+];
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let state = {};
+let audioCtx = null;
+let animT = 0;
+
+function playTone(freq, dur = 0.06, type = 'triangle', vol = 0.12) {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (_) {}
+}
+
+function initLevel(idx) {
+  const lvl = LEVELS[idx];
+  state = {
+    levelIdx: idx,
+    lvl,
+    tray: lvl.tray.map(t => ({ id: t.id, count: t.count })),
+    selectedIdx: 0,
+    rotated: false,
+    placed: [], // { uid, id, c, r, z, w, h, pop: 1 }
+    nextUid: 1,
+    drag: null, // { trayIdx, itemId, pointerId, x, y, pointerType, stroke: [], rotated }
+    downCandidate: null,
+    closingAnim: 0,
+    won: false,
+    particles: [],
+    popups: []
+  };
+  document.getElementById('overlay').classList.remove('show');
+  renderUI();
+}
+
+function resetLevel() { initLevel(state.levelIdx); }
+
+function getGridDims(itemId, rot) {
+  const it = ITEMS[itemId];
+  return rot ? { w: it.h, h: it.w } : { w: it.w, h: it.h };
+}
+
+function getOccupant(c, r, z) {
+  for (const p of state.placed) {
+    if (p.z === z && c >= p.c && c < p.c + p.w && r >= p.r && r < p.r + p.h) return p;
+  }
+  return null;
+}
+
+function canPlaceAt(itemId, c, r, z, w, h) {
+  const lvl = state.lvl;
+  if (c < 0 || r < 0 || z < 0 || c + w > lvl.cols || r + h > lvl.rows || z >= lvl.layers) return { ok: false, reason: '' };
+  for (let dc = 0; dc < w; dc++) {
+    for (let dr = 0; dr < h; dr++) {
+      if (getOccupant(c + dc, r + dr, z)) return { ok: false, reason: 'Đã có đồ' };
+      if (z > 0) {
+        const below = getOccupant(c + dc, r + dr, z - 1);
+        if (!below) return { ok: false, reason: 'Thiếu nền bên dưới' };
+        if (ITEMS[below.id].fragile) return { ok: false, reason: 'Không đè lên Vỉ Trứng!' };
+      }
+    }
+  }
+  return { ok: true, reason: '' };
+}
+
+function getColdCells(extraPlaced = null) {
+  const cold = new Set();
+  const list = extraPlaced ? [...state.placed, extraPlaced] : state.placed;
+  for (const p of list) {
+    if (!ITEMS[p.id].coldSource) continue;
+    for (let dc = 0; dc < p.w; dc++) {
+      for (let dr = 0; dr < p.h; dr++) {
+        const cc = p.c + dc, rr = p.r + dr, zz = p.z;
+        const dirs = [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]];
+        for (const [xc, xr, xz] of dirs) {
+          const nc = cc + xc, nr = rr + xr, nz = zz + xz;
+          if (nc >= 0 && nc < state.lvl.cols && nr >= 0 && nr < state.lvl.rows && nz >= 0 && nz < state.lvl.layers) {
+            cold.add(`${nc},${nr},${nz}`);
+          }
+        }
+      }
+    }
+  }
+  return cold;
+}
+
+function itemsTouchOrtho(A, B) {
+  for (let ac = 0; ac < A.w; ac++) {
+    for (let ar = 0; ar < A.h; ar++) {
+      const c1 = A.c + ac, r1 = A.r + ar, z1 = A.z;
+      for (let bc = 0; bc < B.w; bc++) {
+        for (let br = 0; br < B.h; br++) {
+          const dist = Math.abs(c1 - (B.c + bc)) + Math.abs(r1 - (B.r + br)) + Math.abs(z1 - B.z);
+          if (dist === 1) return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function isComboPair(idA, idB) {
+  const a = ITEMS[idA].pairTag, b = ITEMS[idB].pairTag;
+  if (!a || !b) return false;
+  return (a === 'ramen' && b === 'sausage') || (a === 'sausage' && b === 'ramen')
+    || (a === 'coffee' && b === 'croissant') || (a === 'croissant' && b === 'coffee')
+    || (a === 'bread' && b === 'cheese') || (a === 'cheese' && b === 'bread');
+}
+
+function evaluateBin() {
+  const cold = getColdCells();
+  const warnings = [];
+  const itemFlags = new Map(); // uid -> { coldOk, freezeWarn, crushWarn, combos }
+  const heartLinks = [];
+  let comboCount = 0;
+
+  for (const p of state.placed) {
+    const it = ITEMS[p.id];
+    let touchesCold = false;
+    for (let dc = 0; dc < p.w; dc++) {
+      for (let dr = 0; dr < p.h; dr++) {
+        if (cold.has(`${p.c + dc},${p.r + dr},${p.z}`)) touchesCold = true;
+      }
+    }
+    const freezeWarn = Boolean(it.coldSensitive && touchesCold);
+    const missingCold = Boolean(it.needsCold && !touchesCold);
+    if (freezeWarn) warnings.push(`${it.name} bị cháy lạnh!`);
+    if (missingCold) warnings.push(`${it.name} chưa chạm Đá!`);
+
+    // Check if fragile has anything above it
+    let crushWarn = false;
+    if (it.fragile) {
+      for (let dc = 0; dc < p.w; dc++) {
+        for (let dr = 0; dr < p.h; dr++) {
+          if (getOccupant(p.c + dc, p.r + dr, p.z + 1)) crushWarn = true;
+        }
+      }
+      if (crushWarn) warnings.push('Trứng bị đồ đè!');
+    }
+    itemFlags.set(p.uid, { coldOk: it.needsCold && touchesCold, missingCold, freezeWarn, crushWarn });
+  }
+
+  for (let i = 0; i < state.placed.length; i++) {
+    for (let j = i + 1; j < state.placed.length; j++) {
+      const A = state.placed[i], B = state.placed[j];
+      if (isComboPair(A.id, B.id) && itemsTouchOrtho(A, B)) {
+        comboCount++;
+        heartLinks.push([A, B]);
+      }
+    }
+  }
+
+  const remaining = state.tray.reduce((s, t) => s + t.count, 0);
+  const needCombo = state.lvl.minCombos || 0;
+  if (remaining === 0 && comboCount < needCombo) {
+    warnings.push(`Cần ≥${needCombo} Tim Combo (mới ${comboCount})`);
+  }
+
+  const allReady = remaining === 0 && warnings.length === 0;
+  return { cold, warnings: [...new Set(warnings)], itemFlags, heartLinks, comboCount, remaining, allReady };
+}
+
+function placeItem(trayIdx, c, r, z, rot) {
+  const slot = state.tray[trayIdx];
+  if (!slot || slot.count <= 0) return null;
+  const { w, h } = getGridDims(slot.id, rot);
+  const chk = canPlaceAt(slot.id, c, r, z, w, h);
+  if (!chk.ok) return null;
+
+  slot.count--;
+  const p = { uid: state.nextUid++, id: slot.id, trayIdx, c, r, z, w, h, pop: 0.4 };
+  state.placed.push(p);
+
+  const pitchBase = 440 + Math.min(8, (state.drag ? state.drag.stroke.length : 0)) * 55;
+  playTone(pitchBase, 0.065, 'triangle', 0.14);
+
+  const proj = projectCellBox(c, r, z, w, h);
+  spawnBurst(proj.cx, proj.cy, ITEMS[slot.id].topColor, 5);
+  renderUI();
+  checkWinTrigger();
+  return p;
+}
+
+function removePlacedByUid(uid) {
+  const idx = state.placed.findIndex(p => p.uid === uid);
+  if (idx < 0) return null;
+  const p = state.placed[idx];
+  // Block lifting bottom piece if Layer 1 item sits above it (auto-prevent floating)
+  for (let dc = 0; dc < p.w; dc++) {
+    for (let dr = 0; dr < p.h; dr++) {
+      if (getOccupant(p.c + dc, p.r + dr, p.z + 1)) {
+        return null;
+      }
+    }
+  }
+  state.placed.splice(idx, 1);
+  const slot = state.tray[p.trayIdx];
+  if (slot) slot.count++;
+  state.selectedIdx = p.trayIdx;
+  playTone(300, 0.05, 'sine', 0.1);
+  renderUI();
+  return p;
+}
+
+function undoLast() {
+  if (state.won || state.placed.length === 0) return;
+  const last = state.placed[state.placed.length - 1];
+  removePlacedByUid(last.uid);
+}
+
+function clearBin() {
+  if (state.won || state.placed.length === 0) return;
+  while (state.placed.length > 0) {
+    const p = state.placed.pop();
+    if (state.tray[p.trayIdx]) state.tray[p.trayIdx].count++;
+  }
+  playTone(240, 0.08, 'sine', 0.1);
+  renderUI();
+}
+
+function rotateSelected() {
+  if (state.won) return;
+  const slot = state.tray[state.selectedIdx];
+  if (!slot) return;
+  const it = ITEMS[slot.id];
+  if (it.w === it.h) return;
+  state.rotated = !state.rotated;
+  playTone(580, 0.04, 'triangle', 0.08);
+  renderUI();
+}
+
+function checkWinTrigger() {
+  const ev = evaluateBin();
+  if (ev.allReady && !state.won) {
+    state.won = true;
+    state.closingAnim = 0.001;
+    state.drag = null;
+    playTone(523, 0.08, 'triangle', 0.15);
+    setTimeout(() => playTone(659, 0.08, 'triangle', 0.15), 75);
+    setTimeout(() => playTone(784, 0.16, 'triangle', 0.16), 150);
+    for (let i = 0; i < 20; i++) spawnBurst(W / 2 + (Math.random() - 0.5) * 180, 180 + (Math.random() - 0.5) * 100, '#facc15', 1);
+  }
+}
+
+function showWinModal() {
+  const overlay = document.getElementById('overlay');
+  const next = state.levelIdx + 1 < LEVELS.length;
+  const ev = evaluateBin();
+  document.getElementById('modalTitle').textContent = `🎉 Hoàn Thành Level ${state.levelIdx + 1}!`;
+  document.getElementById('modalBody').innerHTML =
+    `Đã đóng nắp gọn khít toàn bộ hộp!<br>` +
+    (ev.comboCount > 0 ? `<b>${ev.comboCount} Tim Combo</b> · ` : '') +
+    `<b>0 lỗi bảo quản</b>.`;
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = next ? `Sang Level ${state.levelIdx + 2} →` : 'Chơi Lại Từ Level 1';
+  btn.onclick = () => initLevel(next ? state.levelIdx + 2 - 1 : 0);
+  overlay.classList.add('show');
+}
+
+function toggleRules() {
+  const overlay = document.getElementById('overlay');
+  document.getElementById('modalTitle').textContent = '📖 Luật Drag-Paint ×N';
+  document.getElementById('modalBody').innerHTML =
+    '• <b>Kéo lướt rải ×N:</b> Giữ 1 món ở khay đáy (vd: <i>Lon Soda ×4</i>) kéo lên hộp rồi <b>tiếp tục lướt</b> qua các ô xanh kề nhau để rải 1 loạt!<br>' +
+    '• <b>Thu lại nhanh:</b> Kéo lùi về ô trước khi chưa nhả tay, hoặc <b>Tap</b> vào món trong hộp để nhặt lại về khay.<br>' +
+    '• <b>2 Tầng:</b> Đặt đồ cứng ở tầng dưới để xếp chồng tiếp lên tầng 2; <b>Vỉ Trứng</b> chỉ đặt tầng trên, không để vật nặng đè lên!';
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = 'Đóng & Chơi Tiếp';
+  btn.onclick = () => overlay.classList.remove('show');
+  overlay.classList.add('show');
+}
+
+// --- 2.5D Oblique Grid Projection ---
+function gridMetrics() {
+  const cols = state.lvl.cols;
+  const tw = cols <= 3 ? 74 : 62;
+  const td = 54; // generous front-back row spacing so Layer 0 & Layer 1 never overlap
+  const sx = -8; // mild oblique tilt
+  const ch = 38; // clean layer step height
+  const ox = (W - cols * tw - (state.lvl.rows - 1) * sx) / 2;
+  const oy = 178;
+  return { tw, td, sx, ch, ox, oy };
+}
+
+function projectPoint(c, r, z) {
+  const m = gridMetrics();
+  return {
+    x: m.ox + c * m.tw + r * m.sx,
+    y: m.oy + r * m.td - z * m.ch
+  };
+}
+
+function projectCellBox(c, r, z, w = 1, h = 1) {
+  const pTL = projectPoint(c, r, z);
+  const pTR = projectPoint(c + w, r, z);
+  const pBR = projectPoint(c + w, r + h, z);
+  const pBL = projectPoint(c, r + h, z);
+  const m = gridMetrics();
+  // Cube base is z, top face is z+1 (shifted up by m.ch)
+  const topTL = { x: pTL.x, y: pTL.y - m.ch };
+  const topTR = { x: pTR.x, y: pTR.y - m.ch };
+  const topBR = { x: pBR.x, y: pBR.y - m.ch };
+  const topBL = { x: pBL.x, y: pBL.y - m.ch };
+  return {
+    base: [pTL, pTR, pBR, pBL],
+    top: [topTL, topTR, topBR, topBL],
+    cx: (topTL.x + topBR.x) / 2,
+    cy: (topTL.y + pBR.y) / 2,
+    topCx: (topTL.x + topBR.x) / 2,
+    topCy: (topTL.y + topBR.y) / 2
+  };
+}
+
+function pointInPoly(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y, xj = poly[j].x, yj = poly[j].y;
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-6) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+function findBestPlacement(tx, ty, itemId, rot) {
+  const lvl = state.lvl;
+  const { w, h } = getGridDims(itemId, rot);
+  let best = null, bestScore = 64;
+
+  for (let r = 0; r <= lvl.rows - h; r++) {
+    for (let c = 0; c <= lvl.cols - w; c++) {
+      let hasAnyLayer0 = false;
+      for (let dc = 0; dc < w; dc++) {
+        for (let dr = 0; dr < h; dr++) {
+          if (getOccupant(c + dc, r + dr, 0)) hasAnyLayer0 = true;
+        }
+      }
+      const z = hasAnyLayer0 ? 1 : 0;
+      const chk = canPlaceAt(itemId, c, r, z, w, h);
+      const box = projectCellBox(c, r, z, w, h);
+      const hitPoly = z === 0 ? box.base : box.top;
+      const inCell = pointInPoly(tx, ty, hitPoly);
+      const d = Math.hypot(tx - box.cx, ty - box.cy);
+      const score = inCell ? d * 0.35 : d;
+      if (score < bestScore) {
+        bestScore = score;
+        best = { c, r, z, w, h, rot, ok: chk.ok, reason: chk.reason, dist: d, inCell };
+      }
+    }
+  }
+  return best;
+}
+
+function findSmartPlacement(tx, ty, itemId, prefRot) {
+  const primary = findBestPlacement(tx, ty, itemId, prefRot);
+  const it = ITEMS[itemId];
+  if (it.w === it.h || (primary && primary.ok)) return primary;
+  const alt = findBestPlacement(tx, ty, itemId, !prefRot);
+  if (alt && alt.ok) return alt;
+  return primary || alt;
+}
+
+function pickPlacedAt(px, py) {
+  // Check top layer front-to-back first
+  const sorted = [...state.placed].sort((a, b) => (b.z - a.z) || (b.r - a.r) || (b.c - a.c));
+  for (const p of sorted) {
+    const bx = projectCellBox(p.c, p.r, p.z, p.w, p.h);
+    const minX = Math.min(...bx.top.map(q => q.x), ...bx.base.map(q => q.x));
+    const maxX = Math.max(...bx.top.map(q => q.x), ...bx.base.map(q => q.x));
+    const minY = Math.min(...bx.top.map(q => q.y));
+    const maxY = Math.max(...bx.base.map(q => q.y));
+    if (px >= minX && px <= maxX && py >= minY && py <= maxY) return p;
+  }
+  return null;
+}
+
+function spawnBurst(x, y, color, n = 5) {
+  for (let i = 0; i < n; i++) {
+    state.particles.push({
+      x: x + (Math.random() - 0.5) * 18,
+      y: y + (Math.random() - 0.5) * 14,
+      vx: (Math.random() - 0.5) * 90,
+      vy: -30 - Math.random() * 60,
+      r: 2.5 + Math.random() * 2.5,
+      color,
+      life: 0.45 + Math.random() * 0.2
+    });
+  }
+}
+
+// --- Canvas Rendering ---
+function drawPoly(pts, fill, stroke = null, lw = 1.5) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+
+function drawVoxelItem(p, ev) {
+  const it = ITEMS[p.id];
+  const bx = projectCellBox(p.c, p.r, p.z, p.w, p.h);
+  const flags = ev.itemFlags.get(p.uid) || {};
+  const scale = p.pop < 1 ? (0.85 + 0.15 * p.pop) : 1;
+
+  ctx.save();
+  if (scale !== 1) {
+    ctx.translate(bx.cx, bx.cy);
+    ctx.scale(scale, scale);
+    ctx.translate(-bx.cx, -bx.cy);
+  }
+
+  // Front face & Right face & Top face (3D oblique prism)
+  const frontPts = [bx.top[3], bx.top[2], bx.base[2], bx.base[3]];
+  const sidePts  = [bx.top[2], bx.top[1], bx.base[1], bx.base[2]];
+  const topPts   = bx.top;
+
+  const strokeCol = flags.crushWarn || flags.freezeWarn ? '#dc2626' : (flags.missingCold ? '#d97706' : 'rgba(15,23,42,0.45)');
+  const lw = (flags.crushWarn || flags.freezeWarn || flags.missingCold) ? 2.5 : 1.5;
+
+  drawPoly(frontPts, it.color, strokeCol, lw);
+  drawPoly(sidePts, it.sideColor, strokeCol, lw);
+  drawPoly(topPts, it.topColor, strokeCol, lw);
+
+  // Item emblem centered on front/top
+  ctx.font = `${p.w > 1 || p.h > 1 ? 22 : 19}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(it.emoji, bx.cx, bx.cy - 4);
+
+  // Live visual badge on item
+  if (flags.coldOk) {
+    ctx.font = 'bold 12px sans-serif';
+    ctx.fillText('❄️', bx.top[1].x - 10, bx.top[1].y + 8);
+  }
+  if (flags.freezeWarn) {
+    ctx.fillStyle = 'rgba(124,58,237,0.88)';
+    ctx.beginPath(); ctx.arc(bx.cx, bx.cy + 14, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif';
+    ctx.fillText('🥶', bx.cx, bx.cy + 14);
+  }
+  if (flags.crushWarn) {
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.arc(bx.cx, bx.cy + 14, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('💥', bx.cx, bx.cy + 14);
+  }
+  ctx.restore();
+}
+
+function renderCanvas(dt) {
+  animT += dt;
+  ctx.clearRect(0, 0, W, H);
+
+  // Cozy backdrop gradient
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#fffcf5');
+  bg.addColorStop(1, '#f4e6d2');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  const lvl = state.lvl;
+  const ev = evaluateBin();
+
+  // Floor shadow
+  const fl0 = projectPoint(0, lvl.rows, 0), fl1 = projectPoint(lvl.cols, lvl.rows, 0);
+  ctx.fillStyle = 'rgba(120,85,50,0.12)';
+  ctx.beginPath();
+  ctx.ellipse((fl0.x + fl1.x) / 2, fl0.y + 18, (fl1.x - fl0.x) * 0.56, 12, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Back & Left Bin Acrylic Walls
+  const bTL = projectPoint(0, 0, lvl.layers), bTR = projectPoint(lvl.cols, 0, lvl.layers);
+  const bBR = projectPoint(lvl.cols, 0, 0), bBL = projectPoint(0, 0, 0);
+  const fBL = projectPoint(0, lvl.rows, 0), fTL = projectPoint(0, lvl.rows, lvl.layers);
+  const fBR = projectPoint(lvl.cols, lvl.rows, 0), fTR = projectPoint(lvl.cols, lvl.rows, lvl.layers);
+
+  // Back wall
+  drawPoly([bTL, bTR, bBR, bBL], 'rgba(224,242,254,0.65)', '#38bdf8', 2);
+  // Left wall
+  drawPoly([bTL, fTL, fBL, bBL], 'rgba(186,230,253,0.55)', '#38bdf8', 2);
+  // Floor
+  drawPoly([bBL, bBR, fBR, fBL], '#e0f2fe', '#0284c7', 2);
+
+  // Grid lines on Floor (Layer 0)
+  ctx.strokeStyle = 'rgba(2,132,199,0.22)'; ctx.lineWidth = 1;
+  for (let c = 1; c < lvl.cols; c++) {
+    const a = projectPoint(c, 0, 0), b = projectPoint(c, lvl.rows, 0);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+  for (let r = 1; r < lvl.rows; r++) {
+    const a = projectPoint(0, r, 0), b = projectPoint(lvl.cols, r, 0);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+
+  // Gold Layer 1 shelf glow (Konbini / Combo hint)
+  if (lvl.goldLayer === 1) {
+    const g0 = projectPoint(0, 0, 1), g1 = projectPoint(lvl.cols, 0, 1);
+    const g2 = projectPoint(lvl.cols, lvl.rows, 1), g3 = projectPoint(0, lvl.rows, 1);
+    drawPoly([g0, g1, g2, g3], 'rgba(250,204,21,0.12)', 'rgba(245,158,11,0.5)', 1.5);
+    ctx.fillStyle = '#b45309'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('✨ KỆ VÀNG (TẦNG 2)', g1.x - 4, g1.y - 6);
+  }
+
+  // Cold frost halo cells on Floor / Layer 1
+  for (const key of ev.cold) {
+    const [cc, rr, zz] = key.split(',').map(Number);
+    if (getOccupant(cc, rr, zz)) continue;
+    const bx = projectCellBox(cc, rr, zz, 1, 1);
+    drawPoly(bx.base, 'rgba(56,189,248,0.28)', 'rgba(14,165,233,0.65)', 1.2);
+  }
+
+  // Draw placed items back-to-front, bottom-to-top (painter's algorithm!)
+  const ordered = [...state.placed].sort((a, b) => (a.z - b.z) || (a.r - b.r) || (a.c - b.c));
+  for (const p of ordered) {
+    p.pop = Math.min(1, p.pop + dt * 5);
+    drawVoxelItem(p, ev);
+  }
+
+  // Subtle landing pads on Layer 1 above solid Layer-0 items (so stacking is obvious)
+  for (let r = 0; r < lvl.rows; r++) {
+    for (let c = 0; c < lvl.cols; c++) {
+      const occ0 = getOccupant(c, r, 0);
+      if (occ0 && !ITEMS[occ0.id].fragile && !getOccupant(c, r, 1)) {
+        const bx1 = projectCellBox(c, r, 1, 1, 1);
+        ctx.save();
+        ctx.setLineDash([4, 3]);
+        drawPoly(bx1.base, null, 'rgba(2,132,199,0.28)', 1.2);
+        ctx.restore();
+      }
+    }
+  }
+
+  // Draw Combo Heart Links
+  for (const [A, B] of ev.heartLinks) {
+    const a = projectCellBox(A.c, A.r, A.z, A.w, A.h);
+    const b = projectCellBox(B.c, B.r, B.z, B.w, B.h);
+    const mx = (a.cx + b.cx) / 2, my = (a.cy + b.cy) / 2 - 4;
+    ctx.save();
+    ctx.fillStyle = '#ec4899';
+    ctx.beginPath(); ctx.arc(mx, my, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('♥', mx, my + 0.5);
+    ctx.restore();
+  }
+
+  // Live Drag Highlight (Green Voxel Preview!)
+  if (state.drag) {
+    const dr = state.drag;
+    const offsetY = dr.pointerType === 'touch' ? -36 : 0;
+    const tx = dr.x, ty = dr.y + offsetY;
+    const cand = findSmartPlacement(tx, ty, dr.itemId, dr.rotated);
+
+    // Show all valid available cells lightly when dragging 1x1 so player sees paint targets
+    const it = ITEMS[dr.itemId];
+    if (cand) {
+      const bx = projectCellBox(cand.c, cand.r, cand.z, cand.w, cand.h);
+      const willFreeze = cand.ok && it.coldSensitive && ev.cold.has(`${cand.c},${cand.r},${cand.z}`);
+      const fill = !cand.ok ? 'rgba(239,68,68,0.28)' : (willFreeze ? 'rgba(124,58,237,0.34)' : 'rgba(34,197,94,0.35)');
+      const edge = !cand.ok ? '#dc2626' : (willFreeze ? '#7c3aed' : '#16a34a');
+
+      drawPoly(bx.base, fill, edge, 2);
+      drawPoly([bx.top[3], bx.top[2], bx.base[2], bx.base[3]], fill, edge, 2);
+      drawPoly([bx.top[2], bx.top[1], bx.base[1], bx.base[2]], fill, edge, 2);
+      drawPoly(bx.top, fill, edge, 2.5);
+
+      if (!cand.ok && cand.reason) {
+        ctx.fillStyle = '#dc2626'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(cand.reason, bx.cx, bx.top[0].y - 10);
+      } else if (willFreeze) {
+        ctx.fillStyle = '#7c3aed'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('🥶 Sát Đá Khô!', bx.cx, bx.top[0].y - 10);
+      } else if (cand.ok && it.needsCold && ev.cold.has(`${cand.c},${cand.r},${cand.z}`)) {
+        ctx.fillStyle = '#0284c7'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('❄️ Chuẩn Tươi!', bx.cx, bx.top[0].y - 10);
+      }
+    }
+
+    // Floating Ghost & remaining ×N badge above finger
+    const remCount = state.tray[dr.trayIdx] ? state.tray[dr.trayIdx].count : 0;
+    ctx.save();
+    ctx.translate(tx, ty - 14);
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(it.emoji, 0, 1);
+    if (remCount > 0) {
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath(); ctx.arc(17, -15, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(`×${remCount}`, 17, -14);
+    }
+    ctx.restore();
+  }
+
+  // Front Cutaway Low Rim (gives container feel without hiding items)
+  ctx.strokeStyle = 'rgba(2,132,199,0.55)'; ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(fBL.x, fBL.y); ctx.lineTo(fBR.x, fBR.y); ctx.lineTo(bBR.x, bBR.y);
+  ctx.stroke();
+  // Orange / Blue Rim Cap on Top Back & Left
+  ctx.strokeStyle = '#f97316'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(fTL.x, fTL.y); ctx.lineTo(bTL.x, bTL.y); ctx.lineTo(bTR.x, bTR.y);
+  ctx.stroke();
+
+  // Closing Lid Sparkle Animation when Won
+  if (state.won && state.closingAnim > 0) {
+    state.closingAnim = Math.min(1, state.closingAnim + dt * 1.4);
+    const lidAlpha = Math.min(0.65, state.closingAnim * 0.7);
+    const l0 = projectPoint(0, 0, lvl.layers), l1 = projectPoint(lvl.cols, 0, lvl.layers);
+    const l2 = projectPoint(lvl.cols, lvl.rows, lvl.layers), l3 = projectPoint(0, lvl.rows, lvl.layers);
+    const dropOffset = (1 - state.closingAnim) * 40;
+    drawPoly(
+      [l0, l1, l2, l3].map(q => ({ x: q.x, y: q.y - dropOffset })),
+      `rgba(186,230,253,${lidAlpha})`, '#f97316', 3.5
+    );
+    if (state.closingAnim >= 1 && !document.getElementById('overlay').classList.contains('show')) {
+      showWinModal();
+    }
+  }
+
+  // Particles
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 180 * dt; pt.life -= dt;
+    if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pt.life * 1.6);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+}
+
+// --- UI & Input ---
+function renderUI() {
+  const lvl = state.lvl;
+  const ev = evaluateBin();
+  document.getElementById('lvlBadge').textContent = `Lv. ${state.levelIdx + 1} / ${LEVELS.length}`;
+  document.getElementById('lvlTitle').textContent = lvl.name;
+  document.getElementById('remainTxt').textContent = `Còn: ${ev.remaining} món`;
+  document.getElementById('ruleLine').textContent = lvl.ruleText;
+
+  const bs = document.getElementById('bonusStatus');
+  const ws = document.getElementById('warnStatus');
+  bs.textContent = ev.comboCount > 0 ? `♥ ${ev.comboCount} Combo Tim` : (ev.remaining === 0 ? '✅ Đã đầy khay!' : '✨ Kéo lướt để xếp');
+  ws.textContent = ev.warnings.length > 0 ? `⚠️ ${ev.warnings[0]}` : '';
+
+  const selSlot = state.tray[state.selectedIdx];
+  const selItem = selSlot ? ITEMS[selSlot.id] : null;
+  document.getElementById('rotBtn').disabled = !selItem || selItem.w === selItem.h;
+  document.getElementById('undoBtn').disabled = state.placed.length === 0 || state.won;
+  document.getElementById('clearBtn').disabled = state.placed.length === 0 || state.won;
+
+  const grid = document.getElementById('trayGrid');
+  grid.style.gridTemplateColumns = `repeat(${state.tray.length}, 1fr)`;
+  const needRebuild = grid.dataset.lvl !== String(state.levelIdx) || grid.children.length !== state.tray.length;
+
+  if (needRebuild) {
+    grid.dataset.lvl = String(state.levelIdx);
+    grid.innerHTML = state.tray.map((slot, i) => {
+      const it = ITEMS[slot.id];
+      const canRot = it.w !== it.h;
+      return `
+        <div class="tray-slot" data-tidx="${i}">
+          <span class="cnt-badge">×${slot.count}</span>
+          ${canRot ? `<span class="rot-badge">↔</span>` : ''}
+          <div style="font-size:1.35rem;line-height:1">${it.emoji}</div>
+          <div class="slot-name">${it.name}</div>
+          <div class="slot-size">${it.w}×${it.h}</div>
+        </div>
+      `;
+    }).join('');
+
+    for (const el of grid.querySelectorAll('.tray-slot')) {
+      el.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        if (state.won) return;
+        const idx = Number(el.dataset.tidx);
+        const slot = state.tray[idx];
+        if (!slot || slot.count <= 0) return;
+
+        state.selectedIdx = idx;
+        const pos = clientToCanvas(e.clientX, e.clientY);
+        state.drag = {
+          trayIdx: idx,
+          itemId: slot.id,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          x: pos.x,
+          y: pos.y,
+          pointerType: e.pointerType || 'mouse',
+          rotated: state.rotated,
+          fromTray: true,
+          fromCanvasTap: false,
+          stroke: [],
+          lastActionAt: 0,
+          blockedCellKey: null,
+          movedFar: false
+        };
+        renderUI();
+      });
+    }
+  }
+
+  // Update tray slots in-place so active pointerdown DOM element is never destroyed mid-drag
+  for (let i = 0; i < state.tray.length; i++) {
+    const el = grid.children[i];
+    if (!el) continue;
+    const slot = state.tray[i];
+    const it = ITEMS[slot.id];
+    const isSel = i === state.selectedIdx;
+    const d = getGridDims(slot.id, isSel ? state.rotated : false);
+    el.className = `tray-slot ${slot.count === 0 ? 'empty' : ''} ${isSel ? 'active' : ''}`;
+    const cb = el.querySelector('.cnt-badge');
+    if (cb) cb.textContent = `×${slot.count}`;
+    const rb = el.querySelector('.rot-badge');
+    if (rb) rb.textContent = (isSel && state.rotated) ? '↕' : '↔';
+    const sb = el.querySelector('.slot-size');
+    if (sb) sb.textContent = `${d.w}×${d.h}`;
+  }
+}
+
+function clientToCanvas(cx, cy) {
+  const rect = cv.getBoundingClientRect();
+  return {
+    x: (cx - rect.left) * (W / rect.width),
+    y: (cy - rect.top) * (H / rect.height)
+  };
+}
+
+function handleDragMove(e) {
+  if (!state.drag && state.downCandidate) {
+    // Wait until small drag threshold to pick up an already placed item & re-drag
+    if (Math.hypot(e.clientX - state.downCandidate.cx, e.clientY - state.downCandidate.cy) > 7) {
+      const cand = state.downCandidate;
+      state.downCandidate = null;
+      const picked = removePlacedByUid(cand.uid);
+      if (picked) {
+        const pos = clientToCanvas(e.clientX, e.clientY);
+        const rot = picked.w !== ITEMS[picked.id].w;
+        state.rotated = rot;
+        state.drag = {
+          trayIdx: picked.trayIdx,
+          itemId: picked.id,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          x: pos.x,
+          y: pos.y,
+          pointerType: e.pointerType || 'mouse',
+          rotated: rot,
+          fromTray: false,
+          fromCanvasTap: false,
+          stroke: [],
+          lastActionAt: 0,
+          blockedCellKey: null,
+          movedFar: true
+        };
+      }
+    }
+    return;
+  }
+
+  const dr = state.drag;
+  if (!dr || state.won) return;
+  if (Math.hypot(e.clientX - dr.startX, e.clientY - dr.startY) > 7) dr.movedFar = true;
+
+  const pos = clientToCanvas(e.clientX, e.clientY);
+  dr.x = pos.x; dr.y = pos.y;
+
+  const it = ITEMS[dr.itemId];
+  const slot = state.tray[dr.trayIdx];
+  const offsetY = dr.pointerType === 'touch' ? -36 : 0;
+  const tx = dr.x, ty = dr.y + offsetY;
+
+  // Live Drag-to-Paint ONLY for 1x1 stack items with strict hysteresis & cooldown (anti-jitter)
+  if (it.w === 1 && it.h === 1 && dr.movedFar && tx >= 0 && tx <= W && ty >= 0 && ty <= H) {
+    const now = performance.now();
+    const target = findBestPlacement(tx, ty, dr.itemId, dr.rotated);
+
+    // Clear blockedCellKey once pointer leaves the just-undone cell cleanly
+    if (dr.blockedCellKey) {
+      const [bc, br, bz] = dr.blockedCellKey.split(',').map(Number);
+      const bBx = projectCellBox(bc, br, bz, 1, 1);
+      if (Math.hypot(tx - bBx.cx, ty - bBx.cy) > 26) dr.blockedCellKey = null;
+    }
+
+    // 1. Backtrack Undo: require deep return inside prevCell + margin + cooldown
+    if (dr.stroke.length >= 2 && (now - (dr.lastActionAt || 0)) >= 110) {
+      const lastCell = dr.stroke[dr.stroke.length - 1];
+      const prevCell = dr.stroke[dr.stroke.length - 2];
+      const prevBx = projectCellBox(prevCell.c, prevCell.r, prevCell.z, 1, 1);
+      const lastBx = projectCellBox(lastCell.c, lastCell.r, lastCell.z, 1, 1);
+      const dPrev = Math.hypot(tx - prevBx.cx, ty - prevBx.cy);
+      const dLast = Math.hypot(tx - lastBx.cx, ty - lastBx.cy);
+      if (dPrev <= 18 && dPrev + 12 < dLast) {
+        const popped = dr.stroke.pop();
+        dr.blockedCellKey = `${popped.c},${popped.r},${popped.z}`;
+        dr.lastActionAt = now;
+        removePlacedByUid(popped.uid);
+        return;
+      }
+    }
+
+    // 2. Paint forward smoothly on active layer; changing layers mid-stroke requires deliberate move inside top face
+    if (target && target.ok && slot && slot.count > 0 && (now - (dr.lastActionAt || 0)) >= 60) {
+      const tKey = `${target.c},${target.r},${target.z}`;
+      const prevZ = dr.stroke.length > 0 ? dr.stroke[dr.stroke.length - 1].z : target.z;
+      const inReach = target.z !== prevZ ? (target.inCell && target.dist <= 18) : (target.inCell || target.dist <= 30);
+      const alreadyInStroke = dr.stroke.some(s => s.c === target.c && s.r === target.r && s.z === target.z);
+      if (!alreadyInStroke && tKey !== dr.blockedCellKey && inReach) {
+        const placed = placeItem(dr.trayIdx, target.c, target.r, target.z, dr.rotated);
+        if (placed) {
+          dr.stroke.push({ uid: placed.uid, c: target.c, r: target.r, z: target.z });
+          dr.lastActionAt = now;
+          dr.blockedCellKey = null;
+        }
+      }
+    }
+  }
+}
+
+function handleDragEnd(e) {
+  if (state.downCandidate) {
+    const cand = state.downCandidate;
+    state.downCandidate = null;
+    removePlacedByUid(cand.uid);
+    return;
+  }
+
+  const dr = state.drag;
+  if (!dr) return;
+  state.drag = null;
+
+  const slot = state.tray[dr.trayIdx];
+  const offsetY = dr.pointerType === 'touch' ? -36 : 0;
+  const tx = dr.x, ty = dr.y + offsetY;
+
+  // Quick tap on a tray card toggles rotation (for multi-cell items)
+  if (!dr.movedFar && dr.fromTray) {
+    const it = ITEMS[dr.itemId];
+    if (it.w !== it.h) {
+      state.rotated = !state.rotated;
+      playTone(580, 0.04, 'triangle', 0.08);
+      renderUI();
+    }
+    return;
+  }
+
+  // Drop snap (or quick tap on empty grid cell) using smart auto-rotate fallback for 2x1 items
+  if (slot && slot.count > 0 && dr.stroke.length === 0 && tx >= 0 && tx <= W && ty >= 0 && ty <= H) {
+    const useX = dr.fromCanvasTap ? dr.x : tx;
+    const useY = dr.fromCanvasTap ? dr.y : ty;
+    const target = findSmartPlacement(useX, useY, dr.itemId, dr.rotated);
+    if (target && target.ok) {
+      placeItem(dr.trayIdx, target.c, target.r, target.z, target.rot);
+    } else {
+      playTone(180, 0.06, 'sawtooth', 0.08);
+    }
+  }
+  renderUI();
+}
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (state.won) return;
+  const pos = clientToCanvas(e.clientX, e.clientY);
+  const hit = pickPlacedAt(pos.x, pos.y);
+  if (hit) {
+    state.downCandidate = { uid: hit.uid, cx: e.clientX, cy: e.clientY };
+    return;
+  }
+  const slot = state.tray[state.selectedIdx];
+  if (slot && slot.count > 0) {
+    state.drag = {
+      trayIdx: state.selectedIdx,
+      itemId: slot.id,
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      x: pos.x,
+      y: pos.y,
+      pointerType: e.pointerType || 'mouse',
+      rotated: state.rotated,
+      fromTray: false,
+      fromCanvasTap: true,
+      stroke: [],
+      lastActionAt: 0,
+      blockedCellKey: null,
+      movedFar: false
+    };
+    const it = ITEMS[slot.id];
+    if (it.w === 1 && it.h === 1) {
+      const target = findBestPlacement(pos.x, pos.y, slot.id, state.rotated);
+      if (target && target.ok && (target.inCell || target.dist <= 30)) {
+        const placed = placeItem(state.selectedIdx, target.c, target.r, target.z, state.rotated);
+        if (placed) {
+          state.drag.stroke.push({ uid: placed.uid, c: target.c, r: target.r, z: target.z });
+          state.drag.lastActionAt = performance.now();
+        }
+      }
+    }
+  }
+});
+
+window.addEventListener('pointermove', handleDragMove);
+window.addEventListener('pointerup', handleDragEnd);
+window.addEventListener('pointercancel', handleDragEnd);
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+  renderCanvas(dt);
+  requestAnimationFrame(loop);
+}
+
+initLevel(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

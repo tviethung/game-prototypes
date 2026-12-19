@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<title>Fridge Trio 3D Drawers — Prototype 12 (Tủ Nhà Ai · Giỏ Quà · Konbini Combo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --paper:#fbf6ee; --ink:#2d2a26; --muted:#7c7168; --line:#e9e0d4;
+  --accent:#16a394; --accent-ink:#fff; --soft:#e3f5f1;
+  --good:#2fb36d; --bad:#e5484d; --gold:#f4b400; --gold-ink:#6b4a00;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'Nunito','Segoe UI',system-ui,sans-serif;background:#e9e3d9;color:var(--ink);overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{position:relative;max-width:440px;height:100dvh;margin:0 auto;background:var(--paper);overflow:hidden;display:flex;flex-direction:column}
+@media (min-width:600px){#app{height:min(100dvh,920px);margin-top:max(0px,calc((100dvh - 920px)/2));border-radius:28px;box-shadow:0 30px 80px rgba(60,40,20,.25)}}
+.hidden{display:none!important}
+
+/* ---------- HOME ---------- */
+#home{flex:1;overflow-y:auto;padding:22px 18px 28px;touch-action:pan-y}
+.home-head h1{font-size:30px;font-weight:900;letter-spacing:-.5px;line-height:1.05}
+.home-head h1 span{color:#e07a1f}
+.home-head p{color:var(--muted);font-weight:700;margin-top:6px;font-size:14px}
+.how{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 18px}
+.how span{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12px;font-weight:800;color:#5a5048}
+.mode-card{display:block;width:100%;text-align:left;border-radius:24px;padding:16px 16px 14px;margin-bottom:14px;position:relative;overflow:hidden;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.12)}
+.mode-card:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
+.mode-card .tag{display:inline-block;font-size:11px;font-weight:900;letter-spacing:.6px;text-transform:uppercase;background:rgba(255,255,255,.22);padding:4px 9px;border-radius:999px}
+.mode-card h2{font-size:24px;font-weight:900;margin:8px 0 2px;line-height:1.1}
+.mode-card p{font-size:13.5px;font-weight:700;opacity:.92;max-width:72%}
+.mode-card .art{position:absolute;right:10px;top:12px;font-size:30px;line-height:1.15;text-align:right;filter:drop-shadow(0 3px 0 rgba(0,0,0,.12))}
+.mode-card .pills{display:flex;gap:6px;margin-top:12px}
+.mode-card .pill{flex:1;background:rgba(255,255,255,.95);color:var(--ink);border-radius:12px;padding:6px 4px;text-align:center;font-size:12px;font-weight:900}
+.mode-card .pill small{display:block;font-size:11px;color:#c8a000;letter-spacing:1px}
+.mc-tidy{background:#16a394}.mc-gift{background:#d9480f}.mc-shop{background:#1d2547}
+.mc-shop .tag{background:#ffb703;color:#1d2547}
+.footnote{font-size:12px;color:var(--muted);font-weight:700;line-height:1.5;margin-top:6px}
+
+/* ---------- GAME HUD ---------- */
+#game{flex:1;display:flex;flex-direction:column;min-height:0}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 12px 6px}
+.icon-btn{width:42px;height:42px;border-radius:14px;background:#fff;border:1px solid var(--line);font-size:19px;font-weight:900;display:grid;place-items:center;box-shadow:0 2px 0 var(--line);position:relative}
+.icon-btn:active{transform:translateY(2px);box-shadow:none}
+.icon-btn:disabled{opacity:.35}
+.icon-btn .cnt{position:absolute;top:-5px;right:-5px;background:var(--gold);color:var(--gold-ink);font-size:10px;border-radius:999px;padding:1px 5px}
+.ttl{flex:1;min-width:0}
+.ttl .m{font-size:11px;font-weight:900;color:var(--accent);text-transform:uppercase;letter-spacing:.7px}
+.ttl .l{font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.story{display:flex;gap:10px;align-items:flex-start;padding:2px 14px 6px}
+.avatar{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:26px;border:2px solid #fff;box-shadow:0 2px 0 var(--line)}
+.bubble{position:relative;background:#fff;border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:7px 11px;font-size:13px;font-weight:700;line-height:1.35}
+.bubble b{color:var(--accent)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:0 14px 6px;touch-action:pan-x;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{font-size:11.5px;font-weight:800;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 9px;color:#4d443d;white-space:nowrap}
+.chip.owner{background:var(--soft);border-color:transparent;color:var(--ink)}
+.menu-board{display:flex;gap:6px;padding:0 12px 6px;overflow-x:auto}
+.combo{flex:1;min-width:0;background:#262f58;color:#fff;border-radius:14px;padding:6px 8px;border:2px solid transparent;transition:.2s}
+.combo .cn{font-size:11.5px;font-weight:900;opacity:.85;white-space:nowrap}
+.combo .ce{font-size:18px;letter-spacing:1px;white-space:nowrap}
+.combo .ce i{font-style:normal;font-size:11px;font-weight:900;opacity:.8;margin-right:3px}
+.combo .cp{font-size:13px;font-weight:900;color:#ffd166}
+.combo .cp s{opacity:.55;font-weight:800;color:#cbd2f0;margin-left:4px;font-size:11px}
+.combo.on{border-color:#ffd166;box-shadow:0 0 0 3px rgba(255,209,102,.25)}
+.meter{padding:2px 14px 8px;position:relative;z-index:3}
+.meter .row{display:flex;justify-content:space-between;align-items:baseline;font-weight:900}
+.meter .row .v{font-size:20px}
+.meter .row .v small{font-size:13px;color:var(--muted)}
+.meter .row .d{font-size:13px;color:var(--good);min-width:40px;text-align:right}
+.bar{position:relative;height:16px;border-radius:999px;background:#efe7db;margin-top:4px}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:var(--gold);transition:width .25s}
+.bar .ghost{position:absolute;left:0;top:0;bottom:0;border-radius:999px;background:rgba(244,180,0,.35);transition:width .12s}
+.bar .mark{position:absolute;top:-5px;bottom:-5px;width:3px;background:var(--ink);border-radius:3px}
+.bar .mark span{position:absolute;top:-17px;left:50%;transform:translateX(-50%);font-size:11px;font-weight:900;white-space:nowrap}
+.bar .mark.p{background:#b58900}
+.bar .mark.p span{top:auto;bottom:-17px}
+.meter{padding-bottom:16px}
+
+/* ---------- 3D STAGE ---------- */
+#stageWrap{flex:1;min-height:0;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.ob{position:absolute;left:0;top:0;transform:translate(-50%,-100%);pointer-events:none;white-space:nowrap;will-change:transform}
+.mood{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:15px;background:#d9f7e6;box-shadow:0 2px 6px rgba(0,0,0,.2);border:2px solid #fff}
+.mood.no{background:#ffe1e1;animation:nudge .9s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-3px)}}
+.coin{min-width:26px;height:26px;border-radius:999px;background:var(--gold);color:var(--gold-ink);font-size:13px;font-weight:900;display:inline-grid;place-items:center;border:2px solid #fff;padding:0 5px;box-shadow:0 2px 5px rgba(0,0,0,.2)}
+.coin.x{background:#bbb;color:#fff;text-decoration:line-through}
+.pilltag{display:inline-block;margin-left:3px;font-size:9.5px;font-weight:900;padding:2px 6px;border-radius:999px;background:#2d2a26;color:#fff;vertical-align:middle}
+.pilltag.frag{background:#ec4899}.pilltag.raw{background:#3b82f6}
+.zlab{font-size:10.5px;font-weight:900;background:rgba(255,255,255,.92);border-radius:999px;padding:2px 8px;color:#4f6f6a;box-shadow:0 1px 4px rgba(0,0,0,.15);transform:translate(0,-50%)}
+.rail{font-size:11px;font-weight:900;border-radius:8px;padding:3px 9px;background:rgba(12,16,40,.78);color:#cbd2f0;transform:translate(-50%,-50%);border:1px solid rgba(255,255,255,.12)}
+.rail.on{background:#ffd166;color:#3a2a00;box-shadow:0 0 16px rgba(255,209,102,.85)}
+.bang{font-size:26px;font-weight:900;color:#5f7f7a;background:#fff;border-radius:14px;padding:4px 14px;box-shadow:0 6px 18px rgba(0,0,0,.18);transform:translate(-50%,-50%);animation:pop .3s}
+
+/* ---------- info + tray ---------- */
+.info{margin:2px 12px 6px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 11px;min-height:54px;display:flex;gap:10px;align-items:center}
+.info .big{font-size:30px;flex:none}
+.info .tx{min-width:0;flex:1}
+.info .tx b{font-size:14px;font-weight:900}
+.info .tx .why{font-size:12.5px;font-weight:800;color:var(--bad);margin-top:1px}
+.info .tx .hintline{font-size:12.5px;font-weight:700;color:var(--muted)}
+.info .tchips{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.info .tchips span{font-size:11px;font-weight:800;background:#f4efe7;border-radius:999px;padding:2px 7px}
+#trayWrap{padding:0 0 8px;background:linear-gradient(0deg,#efe6d8,transparent)}
+.tray-label{font-size:11px;font-weight:900;color:var(--muted);padding:0 14px 4px;text-transform:uppercase;letter-spacing:.6px;display:flex;justify-content:space-between}
+.tray{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 6px;touch-action:pan-x;scrollbar-width:none}
+.tray::-webkit-scrollbar{display:none}
+.tcard{flex:none;width:66px;height:74px;border-radius:16px;background:#fff;border:2px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;box-shadow:0 3px 0 var(--line);touch-action:none;transition:transform .12s}
+.tcard.w2{width:92px}.tcard.w3{width:112px}
+.tcard .emo{font-size:30px;line-height:1;pointer-events:none}
+.tcard .tn{font-size:10.5px;font-weight:900;color:#6b6058;margin-top:3px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:0 3px;pointer-events:none}
+.tcard .n{position:absolute;top:-6px;right:-6px;background:var(--ink);color:#fff;font-size:11px;font-weight:900;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px;pointer-events:none}
+.tcard .coin{position:absolute;top:-6px;left:-6px;min-width:22px;height:22px;font-size:11.5px;padding:0 4px}
+.tcard .wdots{position:absolute;bottom:4px;display:flex;gap:2px;pointer-events:none}
+.tcard .wdots i{width:8px;height:4px;border-radius:2px;background:#d8cdbd}
+.tcard.sel{border-color:var(--accent);transform:translateY(-6px);box-shadow:0 8px 0 var(--accent)}
+.tcard.out{opacity:.3;pointer-events:none}
+.cta{margin:0 12px 12px;height:52px;border-radius:16px;background:var(--accent);color:var(--accent-ink);font-size:17px;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.2);transition:.15s}
+.cta:disabled{background:#d9d0c3;color:#fff;box-shadow:0 5px 0 #c4b9aa}
+.cta:not(:disabled):active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+
+/* theme per mode */
+#app.m-gift{--accent:#d9480f;--soft:#ffe8d6}
+#app.m-shop{--accent:#ffb703;--accent-ink:#1d2547;--soft:#e6e9fb}
+#app.m-shop #game{background:#151b36;color:#eef0ff}
+#app.m-shop .icon-btn{background:#232c55;border-color:#323d70;box-shadow:0 2px 0 #0e1430;color:#fff}
+#app.m-shop .bubble,#app.m-shop .info,#app.m-shop .chip,#app.m-shop .tcard{background:#232c55;border-color:#323d70;color:#eef0ff}
+#app.m-shop .tcard .tn,#app.m-shop .info .tchips span{color:#cbd2f0}
+#app.m-shop .info .tchips span{background:#2d3767}
+#app.m-shop .tcard{box-shadow:0 3px 0 #0e1430}
+#app.m-shop #trayWrap{background:linear-gradient(0deg,#0f1430,transparent)}
+#app.m-shop .bar{background:#2a3364}
+#app.m-shop .bar .mark{background:#fff}
+#app.m-shop .meter .row .v small,#app.m-shop .tray-label,#app.m-shop .info .tx .hintline{color:#9aa3cf}
+#app.m-shop .bubble b{color:#ffd166}
+#app.m-shop .avatar{background:#2d3767;border-color:#323d70;box-shadow:none}
+#app.m-shop .tcard.sel{box-shadow:0 8px 0 var(--accent)}
+
+/* ghost + fx */
+#ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:50;display:none;transform:translate(-50%,-50%)}
+#ghost .gt{width:64px;height:64px;border-radius:18px;background:rgba(255,255,255,.92);display:grid;place-items:center;font-size:36px;box-shadow:0 14px 26px rgba(0,0,0,.28);position:relative}
+#ghost .gt.bad{box-shadow:0 0 0 3px var(--bad),0 14px 26px rgba(0,0,0,.28)}
+#ghost .mood{position:absolute;top:-10px;right:-10px}
+.fx{position:fixed;pointer-events:none;z-index:60;font-size:22px;transition:transform .7s cubic-bezier(.5,-0.3,.7,1),opacity .7s}
+.floaty{position:fixed;pointer-events:none;z-index:60;font-weight:900;font-size:18px;color:var(--good);animation:floatup .9s forwards;text-shadow:0 2px 0 #fff}
+@keyframes floatup{to{transform:translateY(-40px);opacity:0}}
+.walker{position:absolute;bottom:4px;font-size:38px;z-index:8;animation:walk 1.6s linear forwards}
+@keyframes walk{from{left:-15%}to{left:105%}}
+.confetti{position:fixed;top:-20px;z-index:70;pointer-events:none;font-size:20px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg)}}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.6)}70%{transform:translate(-50%,-50%) scale(1.08)}100%{transform:translate(-50%,-50%) scale(1)}}
+
+/* modal */
+.modal{position:absolute;inset:0;background:rgba(30,22,15,.45);display:grid;place-items:center;z-index:80;padding:24px}
+.sheet{background:#fff;color:var(--ink);border-radius:26px;padding:22px 20px 18px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.sheet .stars{font-size:44px;letter-spacing:4px}
+.sheet .stars .off{filter:grayscale(1);opacity:.25}
+.sheet h3{font-size:24px;font-weight:900;margin:4px 0}
+.sheet p{font-size:14px;font-weight:700;color:var(--muted);line-height:1.45}
+.sheet .btns{display:flex;gap:8px;margin-top:16px}
+.sheet .btns button{flex:1;height:48px;border-radius:14px;font-weight:900;font-size:15px;background:#f1ebe2}
+.sheet .btns button.pri{background:var(--accent);color:var(--accent-ink)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* drawers */
+.dctl{display:flex;justify-content:center;gap:8px;padding:6px 12px 4px}
+.dctl button{height:44px;min-width:44px;border-radius:14px;background:#fff;border:1px solid var(--line);font-weight:900;font-size:15px;padding:0 12px;box-shadow:0 3px 0 rgba(0,0,0,.14)}
+.dctl button:disabled{opacity:.35}
+.dctl #bPush{background:var(--accent);color:var(--accent-ink);padding:0 18px;white-space:nowrap}
+.stage-hint{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:rgba(255,255,255,.94);color:#2d2a26;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:900;z-index:5;pointer-events:none;width:max-content;max-width:calc(100% - 20px);text-align:center;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.14)}
+.stage-hint.warn{background:#fee2e2;color:#b91c1c}
+.dlab{font-size:11px;font-weight:900;background:rgba(255,255,255,.94);border-radius:999px;padding:3px 9px;color:#3d4f4b;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.dlab .bad,.dlab b.bad{color:var(--bad)}
+#app.m-shop .dctl button{background:#232c55;border-color:#323d70;color:#fff}
+#app.m-shop .dctl #bPush{background:var(--accent);color:var(--accent-ink)}
+
+/* selling */
+.cust{position:absolute;z-index:9;width:86px;height:110px;pointer-events:none}
+.cust .cbody{font-size:74px;line-height:1;filter:drop-shadow(0 4px 3px rgba(0,0,0,.25))}
+.cust .cbag{position:absolute;left:52px;top:58px;font-size:34px;transform-origin:50% 0}
+.cust.walking .cbody{animation:custStep .34s ease-in-out infinite alternate}
+.cust.gulp .cbag{animation:bagGulp .25s ease-out}
+@keyframes custStep{from{transform:translateY(0) rotate(-6deg)}to{transform:translateY(-9px) rotate(6deg)}}
+@keyframes bagGulp{0%{transform:scale(1)}45%{transform:scale(1.35,.8)}100%{transform:scale(1)}}
+.cust .cbub{position:absolute;left:62px;bottom:96px;min-width:120px;max-width:200px;background:#fff;color:#2d2a26;border-radius:14px;padding:6px 10px;font-size:12.5px;font-weight:800;line-height:1.35;box-shadow:0 4px 14px rgba(0,0,0,.2);opacity:0;transform:scale(.6);transform-origin:0 100%}
+.cust .cbub:after{content:"";position:absolute;left:8px;bottom:-7px;border:7px solid transparent;border-top-color:#fff;border-bottom:0}
+.cust .cbub.show{animation:bubPop .28s cubic-bezier(.3,1.6,.6,1) forwards}
+@keyframes bubPop{to{opacity:1;transform:scale(1)}}
+.flyitem{position:fixed;left:0;top:0;z-index:61;font-size:26px;pointer-events:none;filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.bcoin{position:fixed;left:0;top:0;z-index:62;width:22px;height:22px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 35% 30%,#fff6bf 0 18%,#ffd54a 19% 55%,#e0a412 56% 100%);border:2px solid #b7790a;box-shadow:0 2px 0 #8a5a06,0 3px 5px rgba(0,0,0,.25)}
+.bcoin:after{content:"★";position:absolute;inset:0;display:grid;place-items:center;font-size:11px;color:#b7790a}
+.meter.bump .v{animation:meterBump .22s ease-out}
+@keyframes meterBump{50%{transform:scale(1.18);color:#f59e0b}}
+.meter .v{display:inline-block;transform-origin:0 50%}
+.combobang{position:absolute;left:50%;top:34%;z-index:10;transform:translate(-50%,-50%);font-weight:1000;font-size:26px;color:#fff;
+  background:linear-gradient(90deg,#f59e0b,#ef4444);padding:8px 18px;border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.3);white-space:nowrap;pointer-events:none;
+  animation:bang 1.3s cubic-bezier(.3,1.6,.6,1) forwards}
+.combobang.total{background:linear-gradient(90deg,#16a34a,#22c55e);top:40%}
+@keyframes bang{0%{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}25%{transform:translate(-50%,-50%) scale(1.1) rotate(3deg);opacity:1}80%{opacity:1}100%{transform:translate(-50%,-80%) scale(1);opacity:0}}
+
+#trayWrap{position:relative}
+#trayWrap:before,#trayWrap:after{content:"";position:absolute;bottom:8px;width:34px;height:84px;z-index:2;pointer-events:none;opacity:0;transition:opacity .2s;display:grid;place-items:center;font-size:18px;font-weight:900;color:#8a7f70}
+#trayWrap:before{left:0;content:"‹";background:linear-gradient(90deg,#efe6d8 30%,transparent)}
+#trayWrap:after{right:0;content:"›";background:linear-gradient(270deg,#efe6d8 30%,transparent)}
+#trayWrap.more-l:before,#trayWrap.more-r:after{opacity:1}
+#app.m-shop #trayWrap:before{background:linear-gradient(90deg,#0f1430 30%,transparent);color:#aab3e6}
+#app.m-shop #trayWrap:after{background:linear-gradient(270deg,#0f1430 30%,transparent);color:#aab3e6}
+.tray{cursor:grab}
+
+#app.drawer-open #story,#app.drawer-open .tray-label,#app.drawer-open #cta:disabled{display:none}
+#app.drawer-open .meter{padding-bottom:4px}
+#app.drawer-open .combo{padding:3px 8px}
+#app.drawer-open .combo .cn{display:none}
+#app.drawer-open .info{min-height:0;padding:5px 10px;margin-bottom:4px}
+#app.drawer-open .info .big{font-size:22px}
+.dctl #bCam{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:0 10px;font-size:16px}
+.dctl #bCam small{font-size:10px;font-weight:900;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <section id="home"></section>
+  <section id="game" class="hidden">
+    <header class="topbar">
+      <button class="icon-btn" id="bBack" aria-label="Về menu">‹</button>
+      <div class="ttl"><div class="m" id="tMode"></div><div class="l" id="tLevel"></div></div>
+      <button class="icon-btn" id="bUndo" aria-label="Hoàn tác" title="Hoàn tác (Ctrl+Z)">↶</button>
+      <button class="icon-btn" id="bReset" aria-label="Chơi lại màn">⟲</button>
+      <button class="icon-btn" id="bHint" aria-label="Gợi ý">💡</button>
+    </header>
+    <div class="story" id="story"></div>
+    <div id="rules"></div>
+    <div class="meter hidden" id="meter"></div>
+    <div id="stageWrap"><canvas id="cv"></canvas><div id="ov"></div><div class="stage-hint hidden" id="stageHint"></div></div>
+    <div class="dctl hidden" id="dctl"><button id="bUp" aria-label="Ngăn trên" title="Ngăn trên (↑)">▲</button><button id="bPush" title="Esc">Đẩy ngăn vào ⤵</button><button id="bDown" aria-label="Ngăn dưới" title="Ngăn dưới (↓)">▼</button><button id="bCam" aria-label="Đổi góc camera" title="Đổi góc camera (C)">🎥<small>Cao</small></button></div>
+    <div class="info" id="info"></div>
+    <div id="trayWrap"><div class="tray-label"><span id="trayTitle">Giỏ đồ</span><span>Chọn món → lướt tay trên ô để rải</span></div><div class="tray" id="tray"></div></div>
+    <button class="cta hidden" id="cta"></button>
+  </section>
+  <div class="modal hidden" id="modal"></div>
+</div>
+<div id="ghost"></div>
+<script src="./three.min.js"></script>
+
+<!-- ===================== LOGIC (pure, no DOM; reused by tests) ===================== -->
+<!-- ===================== LOGIC (pure, no DOM; reused by tests) ===================== -->
+<script id="logic">
+/* Model: a level is a cabinet of compartments (drawers) L.rows[r], top = 0.
+   Each drawer is a top-down grid: L.cols columns (left→right) × L.depth rows (front d=0 → back).
+   Each drawer has L.layers layers; a placement is {uid,id,r,c,d,z}; items extend right by w and need support below. */
+const ZONE = {
+  freezer:{n:'Ngăn đá', i:'❄️'}, cool:{n:'Ngăn mát', i:'🧊'}, veg:{n:'Ngăn rau', i:'🥬'},
+  basket:{n:'Ngăn quà', i:'🎁'}, cold:{n:'Kệ lạnh', i:'❄️'}, warm:{n:'Quầy ấm', i:'♨️'}
+};
+const ITEMS = {
+  tidy: {
+    icecream:{n:'Kem', e:'🍦', zone:'freezer'},
+    ice:{n:'Đá viên', e:'🧊', zone:'freezer'},
+    dumpling:{n:'Há cảo đông lạnh', e:'🥟', zone:'freezer'},
+    shrimpF:{n:'Tôm đông lạnh', e:'🍤', zone:'freezer'},
+    lettuce:{n:'Xà lách', e:'🥬', zone:'veg'},
+    carrot:{n:'Cà rốt', e:'🥕', zone:'veg'},
+    tomato:{n:'Cà chua', e:'🍅', zone:'veg'},
+    milk:{n:'Sữa tươi', e:'🥛', zone:'cool', rte:true, sensitive:true},
+    cake:{n:'Bánh kem', e:'🍰', zone:'cool', rte:true, sensitive:true},
+    cheese:{n:'Phô mai', e:'🧀', zone:'cool', rte:true},
+    soda:{n:'Nước ngọt', e:'🥤', zone:'cool'},
+    eggs:{n:'Vỉ trứng', e:'🥚🥚', zone:'cool', w:2},
+    garlic:{n:'Tỏi', e:'🧄', zone:'cool', smelly:true},
+    mam:{n:'Hũ mắm', e:'🥫', zone:'cool', smelly:true},
+    beef:{n:'Thịt bò sống', e:'🥩', zone:'cool', raw:true},
+    fishR:{n:'Cá sống', e:'🐟', zone:'cool', raw:true},
+    shrimpR:{n:'Tôm sống', e:'🦐', zone:'cool', raw:true},
+    chicken:{n:'Gà luộc', e:'🍗', zone:'cool', rte:true, tags:['protein']},
+    yogurt:{n:'Sữa chua đạm', e:'🥣', zone:'cool', rte:true, tags:['protein']},
+    salad:{n:'Salad hộp', e:'🥗', zone:'cool', rte:true},
+    bottle:{n:'Bình sữa bé', e:'🍼', zone:'cool', rte:true, tags:['kid']},
+    pudding:{n:'Pudding', e:'🍮', zone:'cool', rte:true, tags:['kid']},
+    juice:{n:'Nước ép', e:'🧃', zone:'cool', tags:['kid']},
+    beer:{n:'Bia', e:'🍺', zone:'cool', tags:['adult'], likes:'squid'},
+    squid:{n:'Khô mực', e:'🦑', zone:'cool', smelly:true}
+  },
+  gift: {
+    wine:{n:'Rượu vang', e:'🍷', w:2, v:9, heavy:true},
+    champ:{n:'Champagne', e:'🍾', w:2, v:10, heavy:true},
+    melon:{n:'Dưa hấu', e:'🍉', w:2, v:7, heavy:true},
+    box:{n:'Hộp quà', e:'🎁', w:3, v:12},
+    cookie:{n:'Bánh quy', e:'🍪', w:2, v:5},
+    choco:{n:'Socola', e:'🍫', v:3},
+    tea:{n:'Trà', e:'🍵', v:4},
+    nuts:{n:'Hạt điều', e:'🥜', v:3},
+    honey:{n:'Mật ong', e:'🍯', v:5, heavy:true},
+    orange:{n:'Cam', e:'🍊', v:2},
+    straw:{n:'Dâu tây', e:'🍓', v:6, fragile:true},
+    grapes:{n:'Nho', e:'🍇', v:5, fragile:true}
+  },
+  shop: {
+    coffee:{n:'Cà phê lon', e:'☕', v:2, zone:'cold'},
+    sandwich:{n:'Sandwich', e:'🥪', v:3, zone:'any'},
+    onigiri:{n:'Cơm nắm', e:'🍙', v:2, zone:'any'},
+    greentea:{n:'Trà xanh', e:'🍵', v:2, zone:'cold'},
+    pudding:{n:'Pudding', e:'🍮', v:2, zone:'cold'},
+    ramen:{n:'Mì ly', e:'🍜', v:2, zone:'any'},
+    sausage:{n:'Xúc xích nóng', e:'🌭', v:3, zone:'warm'},
+    egg:{n:'Trứng lòng đào', e:'🥚', v:1, zone:'any'},
+    beer:{n:'Bia', e:'🍺', v:3, zone:'cold'},
+    squid:{n:'Khô mực', e:'🦑', v:2, zone:'any'},
+    bun:{n:'Bánh bao', e:'🥟', v:3, zone:'warm'},
+    oden:{n:'Oden', e:'🍢', v:2, zone:'warm'},
+    bento:{n:'Cơm hộp', e:'🍱', v:5, w:2, zone:'any'}
+  }
+};
+const COMBOS = {
+  breakfast:{n:'Bữa sáng', need:{coffee:1, sandwich:1}, price:9},
+  lunch:{n:'Cơm trưa', need:{onigiri:2, greentea:1}, price:11},
+  bento:{n:'Bento set', need:{bento:1, greentea:1}, price:11},
+  noodle:{n:'Mì đêm', need:{ramen:1, sausage:1, egg:1}, price:12},
+  drink:{n:'Nhậu nhẹ', need:{beer:2, squid:1}, price:13},
+  odenset:{n:'Lẩu oden', need:{oden:2, egg:1}, price:10}
+};
+const LEGEND = {
+  zone:'🌡️ Đúng ngăn: đá · mát · rau',
+  smell:'🤢 Mùi lan sang ô kề bên, cả trên dưới (cùng ngăn)',
+  drip:'💧 Đồ sống nhỏ nước xuống mọi thứ ngay bên dưới',
+  likes:'💞 Có món muốn nằm cạnh nhau',
+  value:'🪙 Kho nhiều hơn chỗ: chọn món đáng giá',
+  fragile:'💥 Đồ nặng chồng lên đồ dễ vỡ → bẹp, mất giá',
+  oneCombo:'🏷️ Mỗi kệ bán trọn được 1 combo',
+  zones:'♨️ Đồ nóng lên quầy ấm · ❄️ đồ lạnh lên kệ lạnh'
+};
+const R5 = [{zone:'freezer'},{zone:'cool'},{zone:'cool'},{zone:'cool'},{zone:'veg'}];
+const LEVELS = {
+  tidy: [
+    {name:'Nhà mới dọn đến', owner:{e:'🧑‍🎓', n:'Minh'}, say:'Mình mới chuyển nhà, đồ chất đầy! Kéo từng ngăn ra rồi cất cho <b>đúng ngăn</b>: đồ đông lạnh ngăn đá, rau ngăn rau, còn lại ngăn mát.',
+     rows:[{zone:'freezer'},{zone:'cool'},{zone:'cool'},{zone:'veg'}], cols:3, depth:2, layers:2,
+     stock:{icecream:5, ice:4, milk:5, soda:8, cheese:4, eggs:2, lettuce:4, carrot:4, tomato:3}, legend:['zone']},
+    {name:'Bà Ngoại & hũ mắm', owner:{e:'👵', n:'Bà Ngoại'}, say:'Bà thích tỏi với mắm lắm, nhưng <b>đừng để mùi</b> ám sang bánh kem với sữa của cháu nhé! Mùi lan cả lên trên lẫn xuống dưới đấy.',
+     rows:R5, cols:3, depth:2, layers:2,
+     stock:{dumpling:6, icecream:4, garlic:4, mam:4, cake:4, milk:5, eggs:2, soda:6, cheese:4, lettuce:6, carrot:5}, legend:['zone','smell']},
+    {name:'Anh Gym', owner:{e:'💪', n:'Anh Gym'}, say:'Đồ đạm ăn liền để <b>ngăn mát trên cùng</b> cho anh lấy nhanh. Đồ sống mà <b>nhỏ nước</b> xuống đồ ăn liền bên dưới là anh bỏ đấy!',
+     rows:R5, cols:3, depth:2, layers:2,
+     stock:{icecream:4, shrimpF:4, ice:4, beef:6, fishR:4, shrimpR:4, chicken:4, yogurt:4, salad:4, milk:4, cheese:4, lettuce:4, carrot:4, tomato:3},
+     rules:[{t:'top', tag:'protein', icon:'💪', txt:'💪 Đồ đạm ăn liền: ngăn mát trên cùng', short:'Anh Gym muốn để ở ngăn trên cùng'}],
+     legend:['zone','drip']},
+    {name:'Nhà có em bé', owner:{e:'👶', n:'Nhà bé Na'}, say:'Đồ của bé để <b>ngăn mát dưới cùng</b> cho bé tự lấy. Bia của bố thì <b>đừng</b> để bé với tới, và bố thích bia nằm sát khô mực!',
+     rows:R5, cols:3, depth:2, layers:2,
+     stock:{icecream:4, dumpling:4, ice:4, bottle:4, pudding:4, juice:4, beer:3, squid:2, cake:4, milk:4, beef:3, cheese:4, soda:4, lettuce:4, carrot:4, tomato:4},
+     rules:[{t:'bottom', tag:'kid', icon:'👶', txt:'👶 Đồ của bé: ngăn mát dưới cùng', short:'Bé không với tới được'},
+            {t:'notBottom', tag:'adult', icon:'🚫', txt:'🚫 Bia: không để ở ngăn bé với tới', short:'Bé với tới được bia!'}],
+     legend:['zone','smell','drip','likes']}
+  ],
+  gift: [
+    {name:'Tủ quà đầu tiên', owner:{e:'🧑‍💼', n:'Chị quản lý'}, say:'Tủ quà có 2 ngăn kéo, mỗi ngăn xếp được 2 tầng, mà kho thì nhiều đồ hơn. Bán tủ quà này được <b>ít nhất __T__🪙</b> nhé!',
+     rows:[{zone:'basket'},{zone:'basket'}], cols:3, depth:2, layers:2, target:69,
+     stock:{wine:2, cookie:3, tea:6, choco:6, orange:8}, legend:['value']},
+    {name:'Hộp quà dài', owner:{e:'🧑‍💼', n:'Chị quản lý'}, say:'<b>Hộp quà</b> đáng tiền nhưng dài tận 3 ô. Xếp nó vào đâu, rồi lấp phần còn lại thật khéo!',
+     rows:[{zone:'basket'},{zone:'basket'}], cols:3, depth:2, layers:2, target:80,
+     stock:{box:2, wine:3, cookie:2, tea:5, nuts:5, orange:6}, legend:['value']},
+    {name:'Đừng đè vỡ', owner:{e:'🧑‍💼', n:'Chị quản lý'}, say:'Dâu với nho mà có <b>đồ nặng chồng lên trên</b> là bẹp, không bán được. Đồ nặng xuống tầng dưới nhé!',
+     rows:[{zone:'basket'},{zone:'basket'},{zone:'basket'}], cols:3, depth:2, layers:2, target:137,
+     stock:{champ:2, melon:2, honey:4, straw:6, grapes:4, tea:6, choco:6, orange:6}, legend:['value','fragile']},
+    {name:'Tủ quà Tết VIP', owner:{e:'🧧', n:'Khách VIP'}, say:'Tủ quà Tết cho sếp! Cần <b>ít nhất __T__🪙</b>. Đồ đắt thì nhiều, nhưng nhớ đừng để đồ nặng đè đồ dễ vỡ.',
+     rows:[{zone:'basket'},{zone:'basket'},{zone:'basket'}], cols:3, depth:2, layers:2, target:147,
+     stock:{box:2, wine:2, champ:2, straw:6, grapes:4, honey:4, tea:6, nuts:4, orange:6}, legend:['value','fragile']}
+  ],
+  shop: [
+    {name:'Ca sáng', owner:{e:'🐱', n:'Mèo chủ tiệm'}, say:'Sáng nay khách thích <b>Bữa sáng</b>: cà phê + sandwich chung 1 khay là bán được giá combo!',
+     rows:[{zone:'cold'},{zone:'cold'}], cols:3, depth:2, layers:2, target:54, menu:['breakfast'],
+     stock:{coffee:8, sandwich:6, onigiri:6, greentea:5, pudding:4}, legend:['oneCombo']},
+    {name:'Ca trưa', owner:{e:'🐱', n:'Mèo chủ tiệm'}, say:'Trưa có 3 khay mà chỉ còn <b>2 chai trà xanh</b>, nên chỉ 2 khay bán được combo. Khay thứ 3 xếp gì cho lời nhất?',
+     rows:[{zone:'cold'},{zone:'cold'},{zone:'cold'}], cols:3, depth:2, layers:2, target:80, menu:['lunch','bento'],
+     stock:{onigiri:10, greentea:2, bento:4, sandwich:6, pudding:8, coffee:4}, legend:['oneCombo']},
+    {name:'Ca đêm', owner:{e:'🦉', n:'Cú ca đêm'}, say:'Đêm rồi, mở <b>quầy ấm</b>! Xúc xích nóng chỉ đặt được ở quầy ấm. Mì đêm cần đủ 3 món, mà trứng chỉ còn 1.',
+     rows:[{zone:'cold'},{zone:'cold'},{zone:'warm'}], cols:3, depth:2, layers:2, target:95, menu:['noodle','drink','breakfast'],
+     stock:{ramen:5, sausage:4, egg:1, beer:8, squid:1, coffee:8, sandwich:4, bun:6}, legend:['oneCombo','zones']},
+    {name:'Đêm giao thừa', owner:{e:'🧧', n:'Cú ca đêm'}, say:'Chỉ có <b>1 quầy ấm</b> mà Mì đêm lẫn Lẩu oden đều cần trứng... chọn đi!',
+     rows:[{zone:'cold'},{zone:'warm'},{zone:'cold'}], cols:3, depth:2, layers:2, target:87, menu:['noodle','drink','odenset','bento'],
+     stock:{ramen:4, sausage:2, egg:2, oden:5, beer:6, squid:1, bento:2, greentea:3, bun:4, coffee:6}, legend:['oneCombo','zones']}
+  ]
+};
+
+function def(mode,id){ return ITEMS[mode][id]; }
+function W(mode,id){ return ITEMS[mode][id].w || 1; }
+const ck=(r,c,d,z)=>r+','+c+','+d+','+z;
+function isBlocked(L,r,c,d){ const b=L.rows[r].block; return !!(b && b.some(x=>x[0]===c&&x[1]===d)); }
+function occMap(L,placed,ignore){
+  const m=new Map();
+  for(const p of placed){ if(p.uid===ignore) continue; const w=W(L.mode,p.id); for(let i=0;i<w;i++) m.set(ck(p.r,p.c+i,p.d,p.z),p.uid); }
+  return m;
+}
+const solid=(occ,k)=>occ.has(k) && occ.get(k)!=='x';
+function fits(L,placed,id,r,c,d,z,ignore,occ){
+  if(r<0||r>=L.rows.length||d<0||d>=L.depth||z<0||z>=L.layers) return false;
+  const w=W(L.mode,id); if(c<0||c+w>L.cols) return false;
+  occ = occ || occMap(L,placed,ignore);
+  for(let i=0;i<w;i++){
+    if(isBlocked(L,r,c+i,d) || occ.has(ck(r,c+i,d,z))) return false;
+    if(z>0 && !solid(occ,ck(r,c+i,d,z-1))) return false;          // needs something underneath
+  }
+  if(L.mode==='shop'){ const z0=def('shop',id).zone; if(z0!=='any' && z0!==L.rows[r].zone) return false; }
+  return true;
+}
+function colHeight(L,occ,r,c,d){ let z=0; while(z<L.layers && occ.has(ck(r,c,d,z))) z++; return z; }
+// where an item dropped on column (c,d) lands: the lowest free layer; wide items need a flat surface
+function landing(L,placed,id,r,c,d,occ){
+  occ = occ || occMap(L,placed);
+  const w=W(L.mode,id); if(c<0||c+w>L.cols) return null;
+  const z=colHeight(L,occ,r,c,d);
+  for(let i=1;i<w;i++) if(colHeight(L,occ,r,c+i,d)!==z) return null;
+  return fits(L,placed,id,r,c,d,z,null,occ) ? z : null;
+}
+function zoneOf(L,r){ return L.rows[r].zone; }
+function colsOverlap(L,a,b){ const wa=W(L.mode,a.id), wb=W(L.mode,b.id); return a.c<=b.c+wb-1 && b.c<=a.c+wa-1; }
+function footOverlap(L,a,b){ return a.d===b.d && colsOverlap(L,a,b); }
+function adjacent(L,a,b){ // face-adjacent inside the same drawer (same layer neighbours, or directly above/below)
+  if(a.r!==b.r) return false;
+  const wa=W(L.mode,a.id), wb=W(L.mode,b.id);
+  if(a.z===b.z){
+    if(a.d===b.d) return a.c+wa===b.c || b.c+wb===a.c;
+    if(Math.abs(a.d-b.d)===1) return colsOverlap(L,a,b);
+    return false;
+  }
+  return Math.abs(a.z-b.z)===1 && footOverlap(L,a,b);
+}
+function coolRows(L){ const o=[]; L.rows.forEach((row,i)=>{ if(row.zone==='cool') o.push(i); }); return o; }
+
+/* ---- #7 Tidy ---- */
+function selfIssue(L,p){
+  const a=def('tidy',p.id), out=[], z=zoneOf(L,p.r), cr=coolRows(L);
+  if(a.zone && a.zone!==z) out.push({icon:'🌡️', t:'Phải để ở '+ZONE[a.zone].n});
+  for(const rule of (L.rules||[])){
+    if(!(a.tags||[]).includes(rule.tag)) continue;
+    const top=cr[0], bot=cr[cr.length-1];
+    if(rule.t==='top' && p.r!==top) out.push({icon:rule.icon, t:rule.short});
+    if(rule.t==='bottom' && p.r!==bot) out.push({icon:rule.icon, t:rule.short});
+    if(rule.t==='notBottom' && p.r===bot) out.push({icon:rule.icon, t:rule.short});
+  }
+  return out;
+}
+function dripsOn(L,q,p){ // raw q drips onto p: q is above p in the same cool drawer, or in a cool drawer higher up, same spot
+  if(zoneOf(L,p.r)!=='cool' || zoneOf(L,q.r)!=='cool' || !footOverlap(L,p,q)) return false;
+  return (q.r===p.r && q.z>p.z) || q.r<p.r;
+}
+function pairIssue(L,p,q){ // issues p suffers because of q
+  const a=def('tidy',p.id), b=def('tidy',q.id), out=[];
+  if(a.sensitive && b.smelly && adjacent(L,p,q)) out.push({icon:'🤢', t:'Bị ám mùi '+b.n, src:q.uid});
+  if(a.rte && b.raw && dripsOn(L,q,p)) out.push({icon:'💧', t:b.n+' phía trên nhỏ nước xuống', src:q.uid});
+  return out;
+}
+function likesIssue(L,p,placed){
+  const a=def('tidy',p.id);
+  if(a.likes && !placed.some(q=>q!==p && q.id===a.likes && adjacent(L,p,q))) return [{icon:'💔', t:'Muốn nằm sát '+def('tidy',a.likes).n}];
+  return [];
+}
+function evalTidy(L,placed){
+  const res={};
+  for(const p of placed){
+    const iss=selfIssue(L,p);
+    for(const q of placed) if(q!==p) iss.push(...pairIssue(L,p,q));
+    iss.push(...likesIssue(L,p,placed));
+    res[p.uid]=iss;
+  }
+  return res;
+}
+/* ---- #2 Gift chest: a heavy item stacked anywhere above a fragile one (same drawer) crushes it ---- */
+function evalGift(L,placed){
+  const broken=new Set(); let total=0;
+  for(const p of placed){
+    const a=def('gift',p.id);
+    const hit = a.fragile && placed.some(q=>q!==p && q.r===p.r && q.z>p.z && def('gift',q.id).heavy && footOverlap(L,p,q));
+    if(hit) broken.add(p.uid); else total+=a.v;
+  }
+  return {total, broken};
+}
+/* ---- #3 Konbini combos: 1 combo per tray, best one wins ---- */
+function evalShop(L,placed){
+  const rows=L.rows.map(()=>[]); placed.forEach(p=>rows[p.r].push(p));
+  let total=0;
+  const out=rows.map(list=>{
+    const base=list.reduce((s,p)=>s+def('shop',p.id).v,0);
+    let best={combo:null, value:base, uids:[]};
+    for(const cid of (L.menu||[])){
+      const cb=COMBOS[cid]; const used=[]; let ok=true, cbBase=0;
+      for(const [id,n] of Object.entries(cb.need)){
+        const m=list.filter(p=>p.id===id);
+        if(m.length<n){ ok=false; break; }
+        used.push(...m.slice(0,n).map(p=>p.uid)); cbBase+=n*def('shop',id).v;
+      }
+      if(ok){ const val=base-cbBase+cb.price; if(val>best.value) best={combo:cid, value:val, uids:used}; }
+    }
+    total+=best.value; return best;
+  });
+  return {total, rows:out};
+}
+function valueOf(L,placed){ return L.mode==='gift' ? evalGift(L,placed).total : L.mode==='shop' ? evalShop(L,placed).total : 0; }
+
+/* ---- Solver ----
+   tidy: CSP, cell-order DFS over (drawer, layer, depth, col) on rule-equivalence classes.
+   gift/shop: max value, DFS over per-drawer multisets. A drawer is packed layer by layer, wide items first;
+   gift packs heavy → neutral → fragile so nothing heavy ends up above a fragile item when that is possible. */
+function packDrawer(L,r,ms,order){
+  const items=[]; for(const id in ms) for(let i=0;i<ms[id];i++) items.push(id);
+  items.sort(order);
+  const slots=[]; for(let z=0;z<L.layers;z++) for(let d=0;d<L.depth;d++) slots.push({z,d,fill:0});
+  const out=[], occ=new Map();
+  for(const id of items){
+    const w=W(L.mode,id); let placedOk=false;
+    for(const s of slots){
+      let c=s.fill; if(c+w>L.cols) continue;
+      let ok=true; for(let i=0;i<w&&ok;i++){ if(isBlocked(L,r,c+i,s.d)) ok=false; else if(s.z>0 && !occ.has(ck(r,c+i,s.d,s.z-1))) ok=false; }
+      if(!ok) continue;
+      out.push({id,r,c,d:s.d,z:s.z}); for(let i=0;i<w;i++) occ.set(ck(r,c+i,s.d,s.z),1); s.fill+=w; placedOk=true; break;
+    }
+    if(!placedOk) return null;
+  }
+  return out;
+}
+function solve(L, nodeCap){
+  nodeCap = nodeCap || 3e6;
+  const mode=L.mode; let nodes=0;
+  if(mode==='tidy') return solveTidy(L,nodeCap);
+  if(mode==='shop') return solveShop(L);
+  const it=ITEMS[mode], types=Object.keys(L.stock).sort((a,b)=>W(mode,b)-W(mode,a)), R=L.rows.length;
+  const capCells=r=>(L.cols*L.depth-(L.rows[r].block||[]).length)*L.layers;
+  const comboBonus=cid=>{ const cb=COMBOS[cid]; let b=0; for(const [id,n] of Object.entries(cb.need)) b+=n*it[id].v; return cb.price-b; };
+  const maxBonus=Math.max(0,...(L.menu||[]).map(comboBonus));
+  const byDens=[...types].sort((a,b)=>it[b].v/W(mode,b)-it[a].v/W(mode,a));
+  const cls=id=> it[id].heavy?0 : it[id].fragile?2 : 1;
+  const safeOrder=(a,b)=> cls(a)-cls(b) || W(mode,b)-W(mode,a);
+  const wideOrder=(a,b)=> W(mode,b)-W(mode,a);
+  const memo=new Map();
+  const drawerBest=(r,ms)=>{
+    const key=r+'|'+types.map(t=>ms[t]||0).join(',');
+    if(memo.has(key)) return memo.get(key);
+    let res=null;
+    for(const order of (mode==='gift'?[safeOrder,wideOrder]:[wideOrder])){
+      const pk=packDrawer(L,r,ms,order); if(!pk) continue;
+      const pl=pk.map((x,i)=>({uid:'q'+i,...x}));
+      const v = mode==='shop' ? evalShop(L,pl).rows[r].value : evalGift(L,pl).total;
+      if(!res || v>res.value) res={value:v, cells:pk};
+      if(mode==='gift' && order===safeOrder) break;   // the safe packing already keeps every item intact
+    }
+    memo.set(key,res); return res;
+  };
+  const stock={...L.stock};
+  const fracKnap=free=>{ let v=0; for(const id of byDens){ if(free<=0) break; const w=W(mode,id), t=Math.min(stock[id],free/w); v+=t*it[id].v; free-=t*w; } return v; };
+  const sameAsPrev=r=>r>0 && L.rows[r].zone===L.rows[r-1].zone && JSON.stringify(L.rows[r].block||[])===JSON.stringify(L.rows[r-1].block||[]);
+  let best=-1, bestSol=null; const chosen=[];
+  const cmpVec=(a,b)=>{ for(const t of types){ const x=a[t]||0, y=b[t]||0; if(x!==y) return x>y?1:-1; } return 0; };
+  const dfsDrawer=(r,acc)=>{
+    if(++nodes>nodeCap) return;
+    if(r===R){ if(acc>best){ best=acc; bestSol=chosen.map(x=>x); } return; }
+    let freeAll=0; for(let q=r;q<R;q++) freeAll+=capCells(q);
+    if(acc+fracKnap(freeAll)+maxBonus*(R-r)<=best) return;
+    const cap=capCells(r), ms={};
+    const allowed=byDens.filter(id=> mode!=='shop' || it[id].zone==='any' || it[id].zone===L.rows[r].zone);
+    const rec=(ti,used,partial)=>{
+      if(++nodes>nodeCap) return;
+      // bound inside the drawer: what is chosen so far + best possible fill of this drawer's remaining space + later drawers
+      if(ti===0 || ti%2===0){ let rest=0; for(let q=r+1;q<R;q++) rest+=capCells(q);
+        if(acc+partial+fracKnap(cap-used+rest)+maxBonus*(R-r)<=best) return; }
+      if(ti===allowed.length){
+        if(sameAsPrev(r) && chosen[r-1] && cmpVec(ms,chosen[r-1].ms)>0) return;   // identical drawers: non-increasing multisets
+        const db=drawerBest(r,ms); if(!db) return;
+        chosen[r]={ms:{...ms},cells:db.cells};   // stock was already taken while choosing the multiset
+        dfsDrawer(r+1,acc+db.value);
+        chosen.length=r; return;
+      }
+      const id=allowed[ti], w=W(mode,id), maxN=Math.min(stock[id],Math.floor((cap-used)/w));
+      for(let n=maxN;n>=0;n--){ if(n) ms[id]=n; else delete ms[id]; stock[id]-=n; rec(ti+1,used+n*w,partial+n*it[id].v); stock[id]+=n; }
+      delete ms[id];
+    };
+    rec(0,0,0);
+  };
+  // greedy seed: fill drawers one by one with the densest items that still pack
+  (()=>{ const st={...L.stock}; let acc=0; const ch=[];
+    for(let r=0;r<R;r++){ const ms={}; for(const id of byDens){ if(mode==='shop' && it[id].zone!=='any' && it[id].zone!==L.rows[r].zone) continue;
+        while(st[id]>0){ ms[id]=(ms[id]||0)+1; if(!drawerBest(r,ms)){ ms[id]--; if(!ms[id]) delete ms[id]; break; } st[id]--; } }
+      const db=drawerBest(r,ms); if(!db) return; ch[r]={ms,cells:db.cells}; acc+=db.value; }
+    best=acc; bestSol=ch; })();
+  dfsDrawer(0,0);
+  const solution=[]; let u=0;
+  (bestSol||[]).forEach(x=>x.cells.forEach(cl=>solution.push({uid:'s'+(u++),id:cl.id,r:cl.r,c:cl.c,d:cl.d,z:cl.z})));
+  return {solution:bestSol?solution:null, nodes, value:best, capped:nodes>nodeCap};
+}
+/* Konbini: exact. Enumerate which combo (or none) each tray sells; retail value is additive, so the rest is
+   three bounded knapsacks (cold-only / warm-only / any items) plus a split of 'any' cells between cold and warm trays. */
+function solveShop(L){
+  const it=ITEMS.shop, R=L.rows.length, menu=L.menu||[], Wd=id=>W('shop',id);
+  const cap=r=>(L.cols*L.depth-(L.rows[r].block||[]).length)*L.layers;
+  const okIn=(id,r)=>it[id].zone==='any'||it[id].zone===L.rows[r].zone;
+  let best=-1, bestSol=null, nodes=0;
+  const knap=(ids,st,C)=>{ const units=[]; ids.forEach(id=>{ for(let k=0;k<(st[id]||0);k++) units.push(id); });
+    const dp=Array(C+1).fill(0), take=units.map(()=>new Uint8Array(C+1));
+    units.forEach((id,u)=>{ const w=Wd(id), v=it[id].v; for(let c=C;c>=w;c--) if(dp[c-w]+v>dp[c]){ dp[c]=dp[c-w]+v; take[u][c]=1; } });
+    const pick=c=>{ const out=[]; for(let u=units.length-1;u>=0;u--) if(take[u][c]){ out.push(units[u]); c-=Wd(units[u]); } return out; };
+    return {dp,pick}; };
+  const assign=Array(R).fill(null), st={...L.stock};
+  const evaluate=()=>{
+    nodes++;
+    const used=Array(R).fill(0); let comboV=0;
+    assign.forEach((cid,r)=>{ if(!cid) return; for(const [id,n] of Object.entries(COMBOS[cid].need)) used[r]+=n*Wd(id); comboV+=COMBOS[cid].price; });
+    let coldCap=0, warmCap=0; L.rows.forEach((row,r)=>{ const f=cap(r)-used[r]; if(row.zone==='warm') warmCap+=f; else coldCap+=f; });
+    const ids=Object.keys(st), cold=ids.filter(id=>it[id].zone==='cold'), warm=ids.filter(id=>it[id].zone==='warm'), any=ids.filter(id=>it[id].zone==='any');
+    const kc=knap(cold,st,coldCap), kw=knap(warm,st,warmCap), ka=knap(any,st,coldCap+warmCap);
+    let bv=-1, bx=0, by=0;
+    for(let x=0;x<=warmCap;x++) for(let y=0;y<=coldCap;y++){ const v=kw.dp[warmCap-x]+kc.dp[coldCap-y]+ka.dp[x+y]; if(v>bv){ bv=v; bx=x; by=y; } }
+    if(comboV+bv<=best) return;
+    // build a concrete layout: combo ingredients first, then retail items into trays of the right zone
+    const bag=L.rows.map((row,r)=>{ const m={}; if(assign[r]) for(const [id,n] of Object.entries(COMBOS[assign[r]].need)) m[id]=(m[id]||0)+n; return m; });
+    const free=L.rows.map((row,r)=>cap(r)-used[r]);
+    const anyItems=ka.pick(bx+by).sort((a,b)=>Wd(b)-Wd(a)); let warmLeft=bx; const anyW=[], anyC=[];
+    for(const id of anyItems){ if(Wd(id)<=warmLeft){ anyW.push(id); warmLeft-=Wd(id); } else anyC.push(id); }
+    const put=(list,zoneWarm)=>{ for(const id of list.sort((a,b)=>Wd(b)-Wd(a))){ let rr=-1;
+        L.rows.forEach((row,r)=>{ if((row.zone==='warm')===zoneWarm && free[r]>=Wd(id) && (rr<0||free[r]>free[rr])) rr=r; });
+        if(rr<0) return false; bag[rr][id]=(bag[rr][id]||0)+1; free[rr]-=Wd(id); } return true; };
+    if(!put([...kw.pick(warmCap-bx),...anyW],true) || !put([...kc.pick(coldCap-by),...anyC],false)) return;
+    const sol=[]; let u=0;
+    for(let r=0;r<R;r++){ const pk=packDrawer(L,r,bag[r],(a,b)=>Wd(b)-Wd(a)); if(!pk) return; pk.forEach(x=>sol.push({uid:'s'+(u++),...x})); }
+    const v=evalShop(L,sol).total;
+    if(v>best){ best=v; bestSol=sol; }
+  };
+  const rec=r=>{
+    if(r===R){ evaluate(); return; }
+    assign[r]=null; rec(r+1);
+    for(const cid of menu){ const need=Object.entries(COMBOS[cid].need);
+      if(!need.every(([id,n])=>(st[id]||0)>=n && okIn(id,r))) continue;
+      if(need.reduce((s,[id,n])=>s+n*Wd(id),0)>cap(r)) continue;
+      need.forEach(([id,n])=>st[id]-=n); assign[r]=cid; rec(r+1); need.forEach(([id,n])=>st[id]+=n); assign[r]=null; }
+  };
+  rec(0);
+  return {solution:bestSol, nodes, value:best, capped:false};
+}
+function solveTidy(L,nodeCap){
+  const mode='tidy', A=ITEMS.tidy;
+  const likedBy=new Set(Object.values(A).map(a=>a.likes).filter(Boolean));
+  const sig=id=>{ const a=A[id]; return JSON.stringify([a.zone,!!a.rte,!!a.raw,!!a.smelly,!!a.sensitive,(a.tags||[]).slice().sort(),a.likes||'',likedBy.has(id),a.w||1]); };
+  const cls={}, rep={}; for(const id of Object.keys(L.stock)){ const s=sig(id); if(!(s in rep)) rep[s]=id; cls[rep[s]]=(cls[rep[s]]||0)+L.stock[id]; }
+  const cells=[]; L.rows.forEach((row,r)=>{ for(let z=0;z<L.layers;z++) for(let d=0;d<L.depth;d++) for(let c=0;c<L.cols;c++) if(!isBlocked(L,r,c,d)) cells.push([r,c,d,z]); });
+  // most-constrained classes first: rule tags, likes, raw/smelly, then plain
+  const score=id=>{ const a=A[id]; return (a.tags?4:0)+(a.likes||likedBy.has(id)?4:0)+(a.raw||a.smelly?2:0)+(a.sensitive||a.rte?1:0); };
+  const stock={...cls}, types=Object.keys(stock).sort((a,b)=>W(mode,b)-W(mode,a) || score(b)-score(a));
+  const occ=new Map(), placed=[]; let uid=0, nodes=0, sol=null;
+  let remN=types.reduce((s,id)=>s+stock[id],0);
+  const zoneFree={}; cells.forEach(([r])=>{ const z=L.rows[r].zone; zoneFree[z]=(zoneFree[z]||0)+1; });
+  const zoneNeed={}; types.forEach(id=>{ const z=A[id].zone; zoneNeed[z]=(zoneNeed[z]||0)+stock[id]*W(mode,id); });
+  const dfs=k=>{
+    if(++nodes>nodeCap) return false;
+    if(remN===0){ const ev=evalTidy(L,placed); if(Object.values(ev).every(a=>!a.length)){ sol=placed.map(p=>({...p})); return true; } return false; }
+    while(k<cells.length && occ.has(ck(...cells[k]))) k++;
+    if(k>=cells.length) return false;
+    for(const z in zoneNeed) if((zoneFree[z]||0)<zoneNeed[z]) return false;
+    const [r,c,d,zl]=cells[k], zn=L.rows[r].zone;
+    if(k>0 && cells[k-1][0]!==r){ // drawer(s) above are finished: their 'likes' wishes can be checked now (adjacency never crosses drawers)
+      for(const p of placed) if(p.r<r && A[p.id].likes && likesIssue(L,p,placed).length) return false; }
+    for(const id of types){
+      if(!stock[id] || !fits(L,placed,id,r,c,d,zl,null,occ)) continue;
+      const p={uid:'s'+(uid++), id, r, c, d, z:zl};
+      if(selfIssue(L,p).length) continue;
+      if(placed.some(q=>pairIssue(L,p,q).length || pairIssue(L,q,p).length)) continue;
+      const w=W(mode,id);
+      placed.push(p); stock[id]--; remN--; zoneNeed[zn]-=w; zoneFree[zn]-=w; for(let i=0;i<w;i++) occ.set(ck(r,c+i,d,zl),p.uid);
+      if(dfs(k+1)) return true;
+      placed.pop(); stock[id]++; remN++; zoneNeed[zn]+=w; zoneFree[zn]+=w; for(let i=0;i<w;i++) occ.delete(ck(r,c+i,d,zl));
+    }
+    // leave this cell empty: it and every cell above it in the column become unusable
+    const lost=L.layers-zl;
+    if((zoneFree[zn]||0)-lost >= (zoneNeed[zn]||0)){
+      for(let q=zl;q<L.layers;q++) occ.set(ck(r,c,d,q),'x'); zoneFree[zn]-=lost;
+      const ok=dfs(k+1);
+      for(let q=zl;q<L.layers;q++) occ.delete(ck(r,c,d,q)); zoneFree[zn]+=lost; if(ok) return true;
+    }
+    return false;
+  };
+  dfs(0);
+  if(sol){
+    const pool={}; for(const id of Object.keys(L.stock)){ const s=sig(id); (pool[rep[s]]=pool[rep[s]]||[]).push(...Array(L.stock[id]).fill(id)); }
+    sol.forEach(p=>{ p.id=pool[p.id].shift(); });
+  }
+  return {solution:sol, nodes, value:null, capped:nodes>nodeCap};
+}
+/* Pre-solved offline by the same solver (checked by test_v4.js); avoids a multi-second solve at level start. */
+const SOLUTIONS = {"tidy":[{"p":[["icecream",0,0,0,0],["icecream",0,1,0,0],["icecream",0,2,0,0],["icecream",0,0,1,0],["icecream",0,1,1,0],["ice",0,2,1,0],["ice",0,0,0,1],["ice",0,1,0,1],["ice",0,2,0,1],["eggs",1,0,0,0],["milk",1,2,0,0],["eggs",1,0,1,0],["milk",1,2,1,0],["milk",1,0,0,1],["milk",1,1,0,1],["milk",1,2,0,1],["cheese",1,0,1,1],["cheese",1,1,1,1],["cheese",1,2,1,1],["cheese",2,0,0,0],["soda",2,1,0,0],["soda",2,2,0,0],["soda",2,0,1,0],["soda",2,1,1,0],["soda",2,2,1,0],["soda",2,0,0,1],["soda",2,1,0,1],["soda",2,2,0,1],["lettuce",3,0,0,0],["lettuce",3,1,0,0],["lettuce",3,2,0,0],["lettuce",3,0,1,0],["carrot",3,1,1,0],["carrot",3,2,1,0],["carrot",3,0,0,1],["carrot",3,1,0,1],["tomato",3,2,0,1],["tomato",3,0,1,1],["tomato",3,1,1,1]]},{"p":[["dumpling",0,0,0,0],["dumpling",0,1,0,0],["dumpling",0,2,0,0],["dumpling",0,0,1,0],["dumpling",0,1,1,0],["dumpling",0,2,1,0],["icecream",0,0,0,1],["icecream",0,1,0,1],["icecream",0,2,0,1],["icecream",0,0,1,1],["eggs",1,0,0,0],["garlic",1,2,0,0],["eggs",1,0,1,0],["garlic",1,2,1,0],["garlic",1,0,0,1],["garlic",1,1,0,1],["mam",1,2,0,1],["mam",1,0,1,1],["mam",1,1,1,1],["mam",1,2,1,1],["cake",2,0,0,0],["cake",2,1,0,0],["cake",2,2,0,0],["cake",2,0,1,0],["milk",2,1,1,0],["milk",2,2,1,0],["milk",2,0,0,1],["milk",2,1,0,1],["milk",2,2,0,1],["cheese",2,0,1,1],["cheese",2,1,1,1],["cheese",2,2,1,1],["cheese",3,0,0,0],["soda",3,1,0,0],["soda",3,2,0,0],["soda",3,0,1,0],["soda",3,1,1,0],["soda",3,2,1,0],["soda",3,0,0,1],["lettuce",4,0,0,0],["lettuce",4,1,0,0],["lettuce",4,2,0,0],["lettuce",4,0,1,0],["lettuce",4,1,1,0],["lettuce",4,2,1,0],["carrot",4,0,0,1],["carrot",4,1,0,1],["carrot",4,2,0,1],["carrot",4,0,1,1],["carrot",4,1,1,1]]},{"p":[["icecream",0,0,0,0],["icecream",0,1,0,0],["icecream",0,2,0,0],["icecream",0,0,1,0],["shrimpF",0,1,1,0],["shrimpF",0,2,1,0],["shrimpF",0,0,0,1],["shrimpF",0,1,0,1],["ice",0,2,0,1],["ice",0,0,1,1],["ice",0,1,1,1],["ice",0,2,1,1],["chicken",1,0,0,0],["chicken",1,1,0,0],["chicken",1,2,0,0],["chicken",1,0,1,0],["yogurt",1,1,1,0],["yogurt",1,2,1,0],["yogurt",1,0,0,1],["yogurt",1,1,0,1],["salad",1,2,0,1],["salad",1,0,1,1],["salad",1,1,1,1],["salad",1,2,1,1],["beef",2,0,0,0],["beef",2,1,0,0],["beef",2,2,0,0],["beef",2,0,1,0],["beef",2,1,1,0],["cheese",2,2,1,0],["beef",2,0,0,1],["cheese",2,1,0,1],["cheese",2,2,0,1],["cheese",2,0,1,1],["milk",2,1,1,1],["milk",2,2,1,1],["fishR",3,0,0,0],["fishR",3,1,0,0],["fishR",3,2,0,0],["fishR",3,0,1,0],["shrimpR",3,1,1,0],["milk",3,2,1,0],["shrimpR",3,0,0,1],["shrimpR",3,1,0,1],["shrimpR",3,2,0,1],["milk",3,2,1,1],["lettuce",4,0,0,0],["lettuce",4,1,0,0],["lettuce",4,2,0,0],["lettuce",4,0,1,0],["carrot",4,1,1,0],["carrot",4,2,1,0],["carrot",4,0,0,1],["carrot",4,1,0,1],["tomato",4,2,0,1],["tomato",4,0,1,1],["tomato",4,1,1,1]]},{"p":[["icecream",0,0,0,0],["icecream",0,1,0,0],["icecream",0,2,0,0],["icecream",0,0,1,0],["dumpling",0,1,1,0],["dumpling",0,2,1,0],["dumpling",0,0,0,1],["dumpling",0,1,0,1],["ice",0,2,0,1],["ice",0,0,1,1],["ice",0,1,1,1],["ice",0,2,1,1],["beer",1,0,0,0],["beer",1,1,0,0],["squid",1,2,0,0],["squid",1,0,1,0],["beer",1,1,1,0],["beef",1,2,1,0],["beef",1,0,0,1],["cake",1,1,0,1],["cheese",1,2,0,1],["cheese",1,0,1,1],["cake",1,1,1,1],["beef",1,2,1,1],["soda",2,0,0,0],["cake",2,1,0,0],["cake",2,2,0,0],["milk",2,0,1,0],["milk",2,1,1,0],["soda",2,2,1,0],["soda",2,0,0,1],["milk",2,1,0,1],["milk",2,2,0,1],["cheese",2,0,1,1],["cheese",2,1,1,1],["soda",2,2,1,1],["juice",3,0,0,0],["bottle",3,1,0,0],["bottle",3,2,0,0],["bottle",3,0,1,0],["bottle",3,1,1,0],["juice",3,2,1,0],["juice",3,0,0,1],["pudding",3,1,0,1],["pudding",3,2,0,1],["pudding",3,0,1,1],["pudding",3,1,1,1],["juice",3,2,1,1],["lettuce",4,0,0,0],["lettuce",4,1,0,0],["lettuce",4,2,0,0],["lettuce",4,0,1,0],["carrot",4,1,1,0],["carrot",4,2,1,0],["carrot",4,0,0,1],["carrot",4,1,0,1],["tomato",4,2,0,1],["tomato",4,0,1,1],["tomato",4,1,1,1],["tomato",4,2,1,1]]}],"gift":[{"p":[["wine",0,0,0,0],["wine",0,0,1,0],["tea",0,2,0,0],["tea",0,2,1,0],["tea",0,0,0,1],["tea",0,1,0,1],["tea",0,2,0,1],["tea",0,0,1,1],["choco",0,1,1,1],["choco",0,2,1,1],["cookie",1,0,0,0],["cookie",1,0,1,0],["cookie",1,0,0,1],["choco",1,2,0,0],["choco",1,2,1,0],["choco",1,2,0,1],["choco",1,0,1,1],["orange",1,1,1,1],["orange",1,2,1,1]],"v":79},{"p":[["box",0,0,0,0],["wine",0,0,1,0],["wine",0,0,0,1],["wine",0,0,1,1],["tea",0,2,1,0],["tea",0,2,0,1],["tea",0,2,1,1],["box",1,0,0,0],["cookie",1,0,1,0],["tea",1,2,1,0],["tea",1,0,0,1],["nuts",1,1,0,1],["nuts",1,2,0,1],["nuts",1,0,1,1],["nuts",1,1,1,1],["nuts",1,2,1,1]],"v":91},{"p":[["champ",0,0,0,0],["champ",0,0,1,0],["honey",0,2,0,0],["honey",0,2,1,0],["straw",0,0,0,1],["straw",0,1,0,1],["straw",0,2,0,1],["straw",0,0,1,1],["straw",0,1,1,1],["straw",0,2,1,1],["honey",1,0,0,0],["honey",1,1,0,0],["tea",1,2,0,0],["tea",1,0,1,0],["tea",1,1,1,0],["tea",1,2,1,0],["tea",1,0,0,1],["tea",1,1,0,1],["grapes",1,2,0,1],["grapes",1,0,1,1],["grapes",1,1,1,1],["grapes",1,2,1,1],["melon",2,0,0,0],["melon",2,0,1,0],["choco",2,2,0,0],["choco",2,2,1,0],["choco",2,0,0,1],["choco",2,1,0,1],["choco",2,2,0,1],["choco",2,0,1,1],["orange",2,1,1,1],["orange",2,2,1,1]],"v":156},{"p":[["champ",0,0,0,0],["champ",0,0,1,0],["straw",0,2,0,0],["straw",0,2,1,0],["straw",0,0,0,1],["straw",0,1,0,1],["straw",0,2,0,1],["straw",0,0,1,1],["grapes",0,1,1,1],["grapes",0,2,1,1],["wine",1,0,0,0],["wine",1,0,1,0],["honey",1,2,0,0],["honey",1,2,1,0],["honey",1,0,0,1],["honey",1,1,0,1],["tea",1,2,0,1],["tea",1,0,1,1],["grapes",1,1,1,1],["grapes",1,2,1,1],["box",2,0,0,0],["box",2,0,1,0],["tea",2,0,0,1],["tea",2,1,0,1],["tea",2,2,0,1],["tea",2,0,1,1],["nuts",2,1,1,1],["nuts",2,2,1,1]],"v":168}],"shop":[{"p":[["pudding",0,0,0,0],["pudding",0,1,0,0],["greentea",0,2,0,0],["greentea",0,0,1,0],["greentea",0,1,1,0],["coffee",0,2,1,0],["coffee",0,0,0,1],["coffee",0,1,0,1],["coffee",0,2,0,1],["sandwich",0,0,1,1],["sandwich",0,1,1,1],["sandwich",0,2,1,1],["pudding",1,0,0,0],["pudding",1,1,0,0],["greentea",1,2,0,0],["greentea",1,0,1,0],["coffee",1,1,1,0],["coffee",1,2,1,0],["coffee",1,0,0,1],["coffee",1,1,0,1],["onigiri",1,2,0,1],["sandwich",1,0,1,1],["sandwich",1,1,1,1],["sandwich",1,2,1,1]],"v":62},{"p":[["bento",0,0,0,0],["bento",0,0,1,0],["pudding",0,2,0,0],["pudding",0,2,1,0],["pudding",0,0,0,1],["greentea",0,1,0,1],["sandwich",0,2,0,1],["sandwich",0,0,1,1],["onigiri",0,1,1,1],["onigiri",0,2,1,1],["bento",1,0,0,0],["coffee",1,2,0,0],["coffee",1,0,1,0],["pudding",1,1,1,0],["pudding",1,2,1,0],["pudding",1,0,0,1],["sandwich",1,1,0,1],["sandwich",1,2,0,1],["onigiri",1,0,1,1],["onigiri",1,1,1,1],["onigiri",1,2,1,1],["bento",2,0,0,0],["coffee",2,2,0,0],["coffee",2,0,1,0],["pudding",2,1,1,0],["pudding",2,2,1,0],["greentea",2,0,0,1],["sandwich",2,1,0,1],["sandwich",2,2,0,1],["onigiri",2,0,1,1],["onigiri",2,1,1,1],["onigiri",2,2,1,1]],"v":92},{"p":[["coffee",0,0,0,0],["coffee",0,1,0,0],["coffee",0,2,0,0],["coffee",0,0,1,0],["coffee",0,1,1,0],["coffee",0,2,1,0],["beer",0,0,0,1],["beer",0,1,0,1],["beer",0,2,0,1],["sandwich",0,0,1,1],["sandwich",0,1,1,1],["ramen",0,2,1,1],["beer",1,0,0,0],["beer",1,1,0,0],["beer",1,2,0,0],["beer",1,0,1,0],["beer",1,1,1,0],["squid",1,2,1,0],["coffee",1,0,0,1],["coffee",1,1,0,1],["sandwich",1,2,0,1],["sandwich",1,0,1,1],["ramen",1,1,1,1],["ramen",1,2,1,1],["ramen",2,0,0,0],["sausage",2,1,0,0],["sausage",2,2,0,0],["sausage",2,0,1,0],["sausage",2,1,1,0],["egg",2,2,1,0],["bun",2,0,0,1],["bun",2,1,0,1],["bun",2,2,0,1],["bun",2,0,1,1],["bun",2,1,1,1],["bun",2,2,1,1]],"v":108},{"p":[["bento",0,0,0,0],["bento",0,0,1,0],["coffee",0,2,0,0],["coffee",0,2,1,0],["coffee",0,0,0,1],["greentea",0,1,0,1],["beer",0,2,0,1],["beer",0,0,1,1],["egg",0,1,1,1],["ramen",0,2,1,1],["ramen",1,0,0,0],["sausage",1,1,0,0],["sausage",1,2,0,0],["egg",1,0,1,0],["bun",1,1,1,0],["bun",1,2,1,0],["bun",1,0,0,1],["bun",1,1,0,1],["oden",1,2,0,1],["oden",1,0,1,1],["oden",1,1,1,1],["oden",1,2,1,1],["beer",2,0,0,0],["beer",2,1,0,0],["beer",2,2,0,0],["beer",2,0,1,0],["squid",2,1,1,0],["coffee",2,2,1,0],["coffee",2,0,0,1],["coffee",2,1,0,1],["greentea",2,2,0,1],["greentea",2,0,1,1],["ramen",2,1,1,1],["ramen",2,2,1,1]],"v":99}]};
+function solutionFor(mode,i){ const s=SOLUTIONS[mode]&&SOLUTIONS[mode][i]; return s?{value:s.v??null, solution:s.p.map((x,k)=>({uid:'s'+k,id:x[0],r:x[1],c:x[2],d:x[3],z:x[4]}))}:null; }
+if(typeof module!=='undefined') module.exports={SOLUTIONS,solutionFor,ITEMS,COMBOS,LEVELS,ZONE,LEGEND,solve,evalTidy,evalGift,evalShop,valueOf,fits,landing,W,def};
+</script>
+
+<!-- ===================== 3D VIEW ===================== -->
+<script>
+/* ---------- materials & primitive helpers (y = base unless noted) ---------- */
+function mat(c,o={}){
+  const t=o.t!=null;
+  return new THREE.MeshStandardMaterial({color:c,roughness:o.r??.55,metalness:o.m??.04,transparent:t,opacity:t?o.t:1,
+    emissive:o.e??0x000000,emissiveIntensity:o.ei??1,side:o.ds?THREE.DoubleSide:THREE.FrontSide,depthWrite:!(t&&o.t<.6),map:o.map||null});
+}
+function add(g,geo,c,o,x,y,z){ const m=new THREE.Mesh(geo,mat(c,o||{})); m.position.set(x,y,z); const tr=o&&o.t!=null&&o.t<.6; m.castShadow=!tr; m.receiveShadow=true; g.add(m); return m; }
+const bx=(g,w,h,d,c,x=0,y=0,z=0,o)=>add(g,new THREE.BoxGeometry(w,h,d),c,o,x,y+h/2,z);
+const cb=(g,w,h,d,c,x=0,y=0,z=0,o)=>add(g,new THREE.BoxGeometry(w,h,d),c,o,x,y,z);         // center-based
+const cy=(g,rt,rb,h,c,x=0,y=0,z=0,o,seg=28)=>add(g,new THREE.CylinderGeometry(rt,rb,h,seg),c,o,x,y+h/2,z);
+const sp=(g,r,c,x=0,y=0,z=0,o,sx=1,sy=1,sz=1)=>{ const m=add(g,new THREE.SphereGeometry(r,22,16),c,o,x,y,z); m.scale.set(sx,sy,sz); return m; }; // center
+const tor=(g,r,tube,c,x=0,y=0,z=0,arc=Math.PI*2,o)=>add(g,new THREE.TorusGeometry(r,tube,10,32,arc),c,o,x,y,z);
+const rotZ=m=>{ m.rotation.z=-Math.PI/2; return m; };
+function lyingBottle(g,len,r,body,foil,label){
+  const L1=len*.6, x0=-len/2;
+  rotZ(add(g,new THREE.CylinderGeometry(r,r,L1,28),body,{r:.18,m:.3},x0+L1/2,r,0));
+  rotZ(add(g,new THREE.CylinderGeometry(r*.42,r,len*.14,28),body,{r:.18,m:.3},x0+L1+len*.07,r,0));
+  rotZ(add(g,new THREE.CylinderGeometry(r*.4,r*.42,len*.22,20),foil,{r:.3,m:.55},x0+L1+len*.14+len*.11,r,0));
+  rotZ(add(g,new THREE.CylinderGeometry(r*1.01,r*1.01,L1*.42,28),label,{r:.7},x0+L1*.52,r,0));
+}
+function can(g,r,h,c,band){ cy(g,r,r,h,c,0,0,0,{r:.25,m:.45}); cy(g,r*.92,r,.04,0xd5dbe3,0,h,0,{r:.2,m:.8}); if(band) cy(g,r*1.01,r*1.01,h*.3,band,0,h*.3,0,{r:.4,m:.2}); }
+function tray(g,w,c=0xffffff){ bx(g,w,.05,.5,c,0,0,0,{r:.6}); }
+const TEX={};
+function texCanvas(key,w,h,draw){ if(TEX[key]) return TEX[key]; const c=document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'),w,h); const t=new THREE.CanvasTexture(c); t.encoding=THREE.sRGBEncoding; t.anisotropy=4; TEX[key]=t; return t; }
+function stripeTex(){ return texCanvas('stripe',128,64,(x,w,h)=>{ x.fillStyle='#2f8f3a'; x.fillRect(0,0,w,h); x.fillStyle='#1d5e26'; for(let i=0;i<8;i++){ x.beginPath(); x.ellipse(i*16+8,h/2,4,h/2,0,0,7); x.fill(); } }); }
+function weaveTex(){ const t=texCanvas('weave',128,128,(x,w,h)=>{ x.fillStyle='#b9793c'; x.fillRect(0,0,w,h); for(let j=0;j<8;j++) for(let i=0;i<8;i++){ const hor=(i+j)%2===0; x.fillStyle=hor?'#d29a5b':'#a8692f'; if(hor) x.fillRect(i*16+1,j*16+4,14,8); else x.fillRect(i*16+4,j*16+1,8,14); } }); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,3); return t; }
+function tileTex(a,b){ const t=texCanvas('tile'+a+b,128,128,(x,w,h)=>{ x.fillStyle=a; x.fillRect(0,0,w,h); x.strokeStyle=b; x.lineWidth=4; for(let i=0;i<=4;i++){ x.beginPath(); x.moveTo(i*32,0); x.lineTo(i*32,h); x.stroke(); x.beginPath(); x.moveTo(0,i*32); x.lineTo(w,i*32); x.stroke(); } }); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(8,8); return t; }
+function dropTex(){ return texCanvas('drop',64,64,(x,w,h)=>{ x.clearRect(0,0,w,h); x.fillStyle='rgba(59,130,246,.9)'; [[18,20],[44,40],[22,50],[48,14]].forEach(([a,b])=>{ x.beginPath(); x.arc(a,b,6,0,7); x.fill(); x.beginPath(); x.moveTo(a-6,b); x.lineTo(a,b-12); x.lineTo(a+6,b); x.fill(); }); }); }
+function signTex(text,col){ return texCanvas('sign'+text,512,96,(x,w,h)=>{ x.fillStyle='#0d1230'; x.fillRect(0,0,w,h); x.font='900 58px Nunito, "Segoe UI", sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.shadowColor=col; x.shadowBlur=26; x.fillStyle='#fff3c4'; x.fillText(text,w/2,h/2+3); x.shadowBlur=10; x.fillText(text,w/2,h/2+3); }); }
+
+/* ---------- item models (built facing +z, base at y=0, centered) ---------- */
+const MODELS={
+  // tidy
+  icecream:g=>{ cy(g,.29,.25,.34,0xfbcfe8,0,0,0,{r:.45}); cy(g,.3,.3,.06,0xf43f5e,0,.34,0,{r:.35}); sp(g,.13,0xfff7ed,0,.43,0,{r:.7},1,.55,1); },
+  ice:g=>{ bx(g,.64,.06,.46,0xbfe3f5,0,0,0,{r:.3}); for(let i=0;i<6;i++) bx(g,.17,.17,.17,0xe6f6ff,-.2+(i%3)*.2,.06+(i>2?.0:0),-.1+(i>2?.2:0),{r:.05,m:.1,t:.82}); bx(g,.17,.17,.17,0xe6f6ff,0,.23,0,{r:.05,t:.82}); },
+  dumpling:g=>{ bx(g,.56,.52,.16,0x7fb7f0,0,0,0,{r:.35}); bx(g,.4,.18,.01,0xffffff,0,.2,.085); sp(g,.07,0xf8f1e3,-.08,.29,.092,{r:.7},1.2,.7,.3); sp(g,.07,0xf8f1e3,.08,.29,.092,{r:.7},1.2,.7,.3); },
+  shrimpF:g=>{ bx(g,.56,.52,.16,0xfb923c,0,0,0,{r:.35}); bx(g,.4,.18,.01,0xffffff,0,.2,.085); tor(g,.07,.03,0xf97316,0,.29,.095,Math.PI*1.4); },
+  lettuce:g=>{ sp(g,.3,0x5fbf62,0,.27,0,{r:.8},1,.85,1); sp(g,.22,0x9be28f,.06,.4,.08,{r:.8}); sp(g,.18,0x4aa84e,-.12,.36,-.06,{r:.8}); },
+  carrot:g=>{ for(const dx of [-.14,.14]){ const m=add(g,new THREE.ConeGeometry(.11,.5,16),0xf97316,{r:.6},dx,.25,0); m.rotation.x=Math.PI; add(g,new THREE.ConeGeometry(.07,.2,8),0x22c55e,{r:.7},dx,.58,0); } },
+  tomato:g=>{ sp(g,.26,0xe53935,0,.24,0,{r:.35},1,.85,1); cy(g,.11,.11,.03,0x2e7d32,0,.44,0,{r:.7},6); bx(g,.03,.08,.03,0x2e7d32,0,.46,0); },
+  milk:g=>{ bx(g,.42,.6,.42,0xfafafa,0,0,0,{r:.55}); bx(g,.43,.2,.43,0x3b82f6,0,.14,0,{r:.5}); const p=add(g,new THREE.CylinderGeometry(.24,.24,.42,3),0xf1f5f9,{r:.55},0,.66,0); p.rotation.set(0,0,Math.PI/2); p.rotation.y=Math.PI/2; bx(g,.06,.08,.06,0x3b82f6,.1,.72,.05); },
+  cake:g=>{ cy(g,.32,.32,.3,0xfff1dc,0,0,0,{r:.7}); cy(g,.33,.33,.08,0xf9a8d4,0,.3,0,{r:.6}); sp(g,.07,0xdc2626,0,.43,0,{r:.3}); for(let i=0;i<6;i++){ const a=i*Math.PI/3; sp(g,.045,0xffffff,Math.cos(a)*.24,.39,Math.sin(a)*.24,{r:.8}); } },
+  cheese:g=>{ const m=add(g,new THREE.CylinderGeometry(.34,.34,.28,3),0xfacc15,{r:.55},0,.14,0); m.rotation.y=Math.PI/6; sp(g,.05,0xd9a406,.05,.2,.1,{r:.6}); sp(g,.04,0xd9a406,-.1,.1,.05,{r:.6}); },
+  soda:g=>can(g,.2,.52,0xdc2626,0xffffff),
+  eggs:(g,w)=>{ const fw=w*CS*.86; bx(g,fw,.16,.5,0xd8c3a5,0,0,0,{r:.9}); const n=4; for(let j=0;j<2;j++) for(let i=0;i<n;i++) sp(g,.1,0xfff4e0,-fw/2+fw/(n*2)+i*fw/n,.26,-.12+j*.24,{r:.5},1,1.25,1); },
+  garlic:g=>{ sp(g,.2,0xf5f0e6,-.1,.18,0,{r:.7},1,.9,1); add(g,new THREE.ConeGeometry(.06,.14,10),0xe7dcc6,{r:.7},-.1,.42,0); sp(g,.16,0xf5f0e6,.15,.15,.05,{r:.7},1,.9,1); add(g,new THREE.ConeGeometry(.05,.12,10),0xe7dcc6,{r:.7},.15,.34,.05); },
+  mam:g=>{ cy(g,.24,.24,.42,0x7c3a12,0,0,0,{r:.2,t:.9}); cy(g,.25,.25,.1,0xdc2626,0,.42,0,{r:.5}); bx(g,.3,.16,.01,0xfde68a,0,.13,.245); },
+  beef:g=>{ tray(g,.66); bx(g,.54,.14,.4,0xd94a5e,0,.05,0,{r:.6}); for(const dz of [-.08,.08]) bx(g,.5,.012,.03,0xffe4e6,0,.19,dz,{r:.8}); bx(g,.66,.01,.5,0xffffff,0,.19,0,{t:.25,r:.05}); },
+  fishR:g=>{ tray(g,.7); sp(g,.27,0x8fb3d4,-.04,.16,0,{r:.25,m:.35},1.35,.42,.75); const t=add(g,new THREE.ConeGeometry(.12,.18,3),0x7da0c0,{r:.3},.33,.16,0); t.rotation.z=Math.PI/2; sp(g,.03,0x111111,-.3,.2,.08); },
+  shrimpR:g=>{ tray(g,.64); for(let i=0;i<3;i++){ const m=tor(g,.1,.045,0xfda4af,-.18+i*.18,.12,0,Math.PI*1.35,{r:.5}); m.rotation.x=-Math.PI/2; } bx(g,.64,.01,.5,0xffffff,0,.2,0,{t:.25,r:.05}); },
+  chicken:g=>{ cy(g,.32,.3,.04,0xffffff,0,0,0,{r:.5}); sp(g,.16,0xc2783a,-.06,.17,0,{r:.6},1.35,.9,1); const b=add(g,new THREE.CylinderGeometry(.03,.03,.24,10),0xfff7ed,{r:.6},.2,.17,0); b.rotation.z=Math.PI/2; sp(g,.045,0xfff7ed,.33,.17,0); },
+  yogurt:g=>{ cy(g,.24,.2,.36,0xffffff,0,0,0,{r:.5}); cy(g,.25,.25,.04,0x7c3aed,0,.36,0,{r:.4,m:.3}); cy(g,.245,.245,.12,0xddd6fe,0,.12,0,{r:.6}); },
+  salad:g=>{ cy(g,.32,.24,.22,0xffffff,0,0,0,{r:.1,t:.45}); [[0,.16,0,.13,0x4ade80],[.12,.18,.05,.09,0x16a34a],[-.12,.17,-.03,.1,0x86efac],[.05,.24,-.06,.06,0xef4444],[-.06,.23,.08,.06,0xfacc15]].forEach(a=>sp(g,a[3],a[4],a[0],a[1],a[2],{r:.8})); cy(g,.33,.33,.03,0xffffff,0,.28,0,{t:.35,r:.05}); },
+  bottle:g=>{ cy(g,.14,.14,.4,0xfdfdfd,0,0,0,{r:.15,t:.92}); cy(g,.12,.12,.16,0xfef3c7,0,.02,0,{r:.6}); cy(g,.155,.155,.07,0xf472b6,0,.4,0,{r:.4}); add(g,new THREE.ConeGeometry(.07,.14,16),0xf5d0a9,{r:.6},0,.54,0); },
+  pudding:g=>{ cy(g,.2,.25,.26,0xfcd34d,0,0,0,{r:.35}); cy(g,.205,.205,.06,0x92400e,0,.26,0,{r:.3}); cy(g,.27,.27,.03,0xffffff,0,0,0,{t:.5}); },
+  juice:g=>{ bx(g,.3,.46,.22,0xf97316,0,0,0,{r:.5}); bx(g,.31,.14,.23,0xfef3c7,0,.17,0,{r:.6}); const s=add(g,new THREE.CylinderGeometry(.018,.018,.2,8),0xffffff,{},.07,.54,0); s.rotation.z=.25; },
+  beer:g=>can(g,.19,.5,0xf2b705,0xfff7d6),
+  squid:g=>{ bx(g,.48,.56,.1,0xfff3df,0,0,0,{r:.2,t:.7}); sp(g,.15,0xe8b778,0,.34,0,{r:.8},1,1.2,.35); for(let i=0;i<4;i++) bx(g,.03,.16,.03,0xd9a05b,-.09+i*.06,.08,.0,{r:.8}); bx(g,.48,.08,.11,0xdc2626,0,.48,0,{r:.5}); },
+  // gift
+  wine:g=>lyingBottle(g,1.5,.17,0x5b0f1e,0x111111,0xf5efe0),
+  champ:g=>lyingBottle(g,1.5,.18,0x1f4d2b,0xd4af37,0xf8f1dc),
+  melon:g=>{ sp(g,.36,0x2f8f3a,0,.34,0,{r:.45,map:stripeTex()},2.05,.95,1.05); },
+  box:(g,w)=>{ const fw=w*CS*.88; bx(g,fw,.62,.62,0xd9480f,0,0,0,{r:.5}); bx(g,fw+.01,.64,.12,0xfacc15,0,-.01,0,{r:.35,m:.3}); bx(g,.12,.64,.63,0xfacc15,0,-.01,0,{r:.35,m:.3}); for(const s of [-1,1]){ const t=tor(g,.12,.04,0xfacc15,s*.12,.7,0,Math.PI*2,{r:.35,m:.3}); t.rotation.y=Math.PI/2; t.rotation.z=s*.6; } },
+  cookie:(g,w)=>{ const m=cy(g,.4,.4,.26,0x2563eb,0,0,0,{r:.35,m:.4}); m.scale.x=1.9; const l=cy(g,.41,.41,.05,0x1e3a8a,0,.26,0,{r:.3,m:.5}); l.scale.x=1.9; for(let i=0;i<3;i++) cy(g,.1,.1,.03,0xd6a25b,-.35+i*.35,.31,0,{r:.8}); },
+  choco:g=>{ bx(g,.42,.58,.09,0x5b3417,0,0,0,{r:.5}); bx(g,.43,.18,.1,0xd4af37,0,.4,0,{r:.25,m:.6}); bx(g,.43,.08,.1,0xb91c1c,0,.14,0,{r:.5}); },
+  tea:g=>{ bx(g,.42,.5,.32,0x15803d,0,0,0,{r:.5}); bx(g,.43,.08,.33,0xd4af37,0,.36,0,{r:.3,m:.5}); sp(g,.06,0xbbf7d0,0,.22,.17,{r:.8},1.4,.6,.3); },
+  nuts:g=>{ cy(g,.24,.24,.4,0xffffff,0,0,0,{r:.05,t:.4}); for(let i=0;i<9;i++) sp(g,.07,0xe2b977,-.12+(i%3)*.12,.08+Math.floor(i/3)*.1,(i%2?.06:-.06),{r:.7},1.3,.8,1); cy(g,.25,.25,.08,0x8b5a2b,0,.4,0,{r:.7}); },
+  honey:g=>{ cy(g,.24,.24,.42,0xf59e0b,0,0,0,{r:.15,t:.88},6); cy(g,.2,.2,.1,0xa16207,0,.42,0,{r:.8}); bx(g,.26,.14,.01,0xfff7ed,0,.14,.21); },
+  orange:g=>{ sp(g,.27,0xf97316,0,.26,0,{r:.6}); bx(g,.1,.03,.05,0x22c55e,.04,.52,0,{r:.7}); },
+  straw:g=>{ bx(g,.56,.2,.44,0xffffff,0,0,0,{r:.2,t:.55}); for(let i=0;i<5;i++){ const x=-.17+(i%3)*.17, z=i>2?.1:-.08; sp(g,.1,0xe11d48,x+(i>2?.08:0),.2,z,{r:.35},1,1.15,1); add(g,new THREE.ConeGeometry(.07,.05,6),0x16a34a,{r:.7},x+(i>2?.08:0),.32,z); } },
+  grapes:g=>{ const P=[[0,.12,0],[-.12,.14,.06],[.12,.14,.06],[-.06,.14,-.1],[.08,.14,-.1],[-.06,.28,.03],[.07,.28,.03],[0,.28,-.08],[0,.41,0]]; P.forEach(p=>sp(g,.1,0x7e22ce,p[0],p[1],p[2],{r:.3})); bx(g,.03,.14,.03,0x65a30d,0,.48,0); },
+  // shop
+  coffee:g=>can(g,.17,.46,0x6b3e1f,0xf5deb3),
+  sandwich:g=>{ const m=add(g,new THREE.CylinderGeometry(.32,.32,.24,3),0xf3d9a4,{r:.8},0,.2,0); m.rotation.x=Math.PI/2; m.rotation.y=Math.PI/2; m.rotation.z=Math.PI/2; const f=add(g,new THREE.CylinderGeometry(.3,.3,.06,3),0x65a30d,{r:.7},0,.2,0); f.rotation.copy(m.rotation); bx(g,.62,.04,.3,0xffffff,0,0,0,{t:.4}); },
+  onigiri:g=>{ const m=add(g,new THREE.CylinderGeometry(.27,.27,.2,3),0xffffff,{r:.85},0,.21,0); m.rotation.set(Math.PI/2,0,Math.PI/2); bx(g,.22,.18,.22,0x111827,0,0,0,{r:.6}); },
+  greentea:g=>{ cy(g,.14,.14,.48,0x16a34a,0,0,0,{r:.15,t:.85}); cy(g,.08,.14,.1,0x16a34a,0,.48,0,{r:.15,t:.85}); cy(g,.08,.08,.06,0xffffff,0,.58,0,{r:.4}); cy(g,.145,.145,.16,0xecfccb,0,.14,0,{r:.6}); },
+  ramen:g=>{ cy(g,.3,.22,.42,0xffffff,0,0,0,{r:.5}); cy(g,.305,.27,.14,0xdc2626,0,.18,0,{r:.5}); cy(g,.31,.31,.03,0xfde68a,0,.42,0,{r:.3,m:.4}); },
+  sausage:g=>{ bx(g,.58,.14,.26,0xe0a965,0,0,0,{r:.8}); rotZ(add(g,new THREE.CylinderGeometry(.075,.075,.64,16),0xb0412a,{r:.4},0,.19,0)); bx(g,.5,.02,.04,0xfacc15,0,.27,0); },
+  egg:g=>{ cy(g,.15,.12,.08,0xc2410c,0,0,0,{r:.6}); sp(g,.13,0xfef3c7,0,.2,0,{r:.5},1,1.3,1); },
+  bun:g=>{ sp(g,.27,0xfffbf2,0,.18,0,{r:.85},1,.75,1); add(g,new THREE.ConeGeometry(.08,.08,8),0xf5e9d3,{r:.9},0,.39,0); },
+  oden:g=>{ cy(g,.24,.2,.24,0xfff7ed,0,0,0,{r:.6}); for(const dx of [-.08,.08]){ cy(g,.015,.015,.62,0xd6b38a,dx,.1,0,{},8); bx(g,.14,.12,.14,0xf5deb3,dx,.38,0,{r:.8}); sp(g,.07,0xfef3c7,dx,.6,0,{r:.6},1,1.2,1); } },
+  bento:(g,w)=>{ const fw=w*CS*.86; bx(g,fw,.2,.56,0x111827,0,0,0,{r:.4}); bx(g,fw*.45,.04,.44,0xffffff,-fw*.24,.2,0,{r:.9}); sp(g,.1,0xef4444,fw*.12,.26,-.08,{r:.5}); bx(g,.2,.08,.14,0xfacc15,fw*.32,.2,.1,{r:.7}); sp(g,.08,0x22c55e,fw*.3,.25,-.12,{r:.8}); bx(g,fw,.02,.56,0xffffff,0,.33,0,{t:.3,r:.05}); }
+};
+function stickerTex(e){ const ch=Array.from(e)[0]; return texCanvas('st'+ch,128,128,(x,w,h)=>{ x.fillStyle='#fff'; x.beginPath(); x.arc(64,64,60,0,7); x.fill(); x.lineWidth=5; x.strokeStyle='rgba(0,0,0,.14)'; x.stroke(); x.font='74px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(ch,64,70); }); }
+function itemModel(mode,id){
+  const g=new THREE.Group(), w=W(mode,id), inner=new THREE.Group(); g.add(inner);
+  (MODELS[id]||(gg=>bx(gg,.5,.5,.5,0x94a3b8)))(inner,w);
+  inner.scale.setScalar(1.1); // models read better slightly larger than the authored size
+  const bb=new THREE.Box3().setFromObject(g);
+  const st=new THREE.Mesh(new THREE.CircleGeometry(.12,24),new THREE.MeshBasicMaterial({map:stickerTex(def(mode,id).e),transparent:true}));
+  st.position.set(w>1? -w*CS*.3 : 0, .13, bb.max.z+.015); g.add(st);
+  g.userData.h=bb.max.y; return g;
+}
+
+/* ===================== 3D VIEW: cabinet of drawers, camera front <-> drawer ===================== */
+const CS=1, LH=.62, LIFT=58, PAINT_OFF=22;
+let RH=1.6, R3=null;            // RH (drawer height) depends on the level's layer count
+const pk=(r,c,d)=>r+','+c+','+d;   // a pad = one column (c,d) of a drawer
+const DZ=L=>L.depth*CS;                 // drawer inner depth
+const CABD=L=>DZ(L)+0.34;               // cabinet depth
+const OPENZ=L=>DZ(L)+0.42;              // how far an open drawer slides out
+function rowY(L,r){ return (L.rows.length-1-r)*RH; }
+function cellX(L,c,w=1){ return -L.cols*CS/2+(c+w/2)*CS; }
+function cellZ(L,d){ return DZ(L)/2-(d+.5)*CS; }   // d=0 is the front row of the drawer
+
+function init3D(){
+  const canvas=$('#cv');
+  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true,preserveDrawingBuffer:true});
+  renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  const scene=new THREE.Scene();
+  const camera=new THREE.PerspectiveCamera(34,1,.1,100);
+  const hemi=new THREE.HemisphereLight(0xffffff,0xcdb89c,.8); scene.add(hemi);
+  const dir=new THREE.DirectionalLight(0xffffff,.75); dir.position.set(3,9,8); dir.castShadow=true; dir.shadow.mapSize.set(1024,1024);
+  Object.assign(dir.shadow.camera,{left:-6,right:6,top:8,bottom:-3,near:1,far:30}); dir.shadow.bias=-.0008; scene.add(dir);
+  R3={renderer,scene,camera,hemi,dir,root:null,meshes:new Map(),drawers:[],pads:new Map(),drawerPicks:[],rails:[],dEls:[],door:null,bow:null,anims:[],
+      ghost:null,ghostId:null,ray:new THREE.Raycaster(),clock:new THREE.Clock(),camMode:(+localStorage.getItem('fridgeTrio.cam')||0)%3,
+      camPos:new THREE.Vector3(),camLook:new THREE.Vector3(),curLook:new THREE.Vector3(),openR:-1,view:'front',snapCam:true};
+  requestAnimationFrame(loop); updCamBtn();
+}
+function clearRoot(){
+  if(R3.root){ R3.scene.remove(R3.root); R3.root.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material&&!o.material.map) o.material.dispose(); }); }
+  R3.root=new THREE.Group(); R3.scene.add(R3.root);
+  R3.meshes.clear(); R3.pads.clear(); R3.drawers=[]; R3.drawerPicks=[]; R3.rails=[]; R3.dEls=[]; R3.door=null; R3.bow=null; R3.anims=[];
+  R3.ghost=null; R3.ghostId=null; R3.openR=-1; R3.view='front'; R3.snapCam=true;
+  $('#ov').innerHTML='';
+  document.querySelectorAll('.cust,.combobang,.bcoin,.flyitem').forEach(e=>e.remove());
+}
+function buildScene(){
+  clearRoot();
+  const L=S.L, M=S.mode, g=R3.root; RH=L.layers*LH+.36; const W0=L.cols*CS, H0=L.rows.length*RH, D0=CABD(L);
+  R3.scene.background=new THREE.Color(M==='tidy'?0xf3ebe0 : M==='gift'?0xf8e6d2 : 0x141a33);
+  R3.hemi.intensity = M==='shop'?.5:.8; R3.dir.intensity = M==='shop'?.5:.75;
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(40,40),mat(0xffffff,{r:.9,map: M==='shop'?tileTex('#1d2547','#263063'):tileTex('#eadfce','#e1d3bf')}));
+  floor.rotation.x=-Math.PI/2; floor.position.y=-.16; floor.receiveShadow=true; g.add(floor);
+  const wall=new THREE.Mesh(new THREE.PlaneGeometry(40,16),mat(M==='shop'?0x182042:M==='gift'?0xf6dcc2:0xf1e6d6,{r:1}));
+  wall.position.set(0,7,-D0/2-.9); wall.receiveShadow=true; g.add(wall);
+  if(M==='tidy') buildFridgeShell(L,g,W0,H0,D0); else if(M==='gift') buildChestShell(L,g,W0,H0,D0); else buildCaseShell(L,g,W0,H0,D0);
+  L.rows.forEach((row,r)=>{
+    const dg=new THREE.Group(); dg.position.set(0,rowY(L,r)+.02,0); dg.userData={zt:0,r}; g.add(dg); R3.drawers[r]=dg;
+    buildDrawer(L,dg,r,W0);
+    for(let d=0;d<L.depth;d++) for(let c=0;c<L.cols;c++){ if(isBlocked(L,r,c,d)) continue;
+      const pad=new THREE.Mesh(new THREE.BoxGeometry(CS*.92,.03,CS*.92),new THREE.MeshBasicMaterial({color:0x22c55e,transparent:true,opacity:0,depthWrite:false}));
+      pad.position.set(cellX(L,c),.06,cellZ(L,d)); pad.renderOrder=2; pad.userData={r,c,d,z:0}; dg.add(pad); R3.pads.set(pk(r,c,d),pad);
+    }
+    const dpk=new THREE.Mesh(new THREE.BoxGeometry(W0,RH*.92,DZ(L)),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+    dpk.position.set(0,RH*.46,0); dpk.userData={drawer:r}; dg.add(dpk); R3.drawerPicks.push(dpk);
+    const el=document.createElement('div'); el.className='ob'; $('#ov').appendChild(el); R3.dEls[r]=el;
+  });
+  setView('front'); fitRenderer();
+}
+/* ---- shells ---- */
+function buildFridgeShell(L,g,W0,H0,D0){
+  const t=.14, shell=0xf7f9f8, inner=0xeef6f4;
+  cb(g,W0+2*t,H0+2*t,t,inner,0,H0/2,-D0/2-t/2,{r:.4,e:0xffffff,ei:.08});
+  for(const s of [-1,1]) cb(g,t,H0+2*t,D0+t,shell,s*(W0/2+t/2),H0/2,0,{r:.35});
+  cb(g,W0+2*t,t,D0+t,shell,0,H0+t/2,0,{r:.35}); cb(g,W0+2*t,t,D0+t,shell,0,-t/2,0,{r:.35});
+  cb(g,W0+2*t,.12,D0*.8,0xd9e0de,0,-t-.04,-.05,{r:.6});
+  L.rows.forEach((row,r)=>{ const y=rowY(L,r);
+    if(row.zone==='freezer') cb(g,W0,RH,.02,0xcfe6fb,0,y+RH/2,-D0/2+.012,{r:.3,e:0xbfe0ff,ei:.25});
+    if(r<L.rows.length-1 && L.rows[r+1].zone!==row.zone) cb(g,W0,.08,D0,shell,0,y-.04,0,{r:.35});
+    for(const s of [-1,1]) cb(g,.06,.04,D0,0xc9d6d2,s*(W0/2-.03),y+.01,0,{r:.4,m:.3});
+  });
+  const lamp=new THREE.PointLight(0xfffaf0,.35,7); lamp.position.set(0,H0-.25,D0/2); g.add(lamp);
+  const hinge=new THREE.Group(); hinge.position.set(-W0/2-t,-t,D0/2+t/2); g.add(hinge);
+  const dw=W0+2*t, dh=H0+2*t;
+  cb(hinge,dw,dh,.16,shell,dw/2,dh/2,.08,{r:.3}); cb(hinge,dw*.82,dh*.86,.03,0xe9f1ef,dw/2,dh/2,-.01,{r:.45});
+  for(let i=0;i<3;i++){ cb(hinge,dw*.74,.05,.26,0xdff3ff,dw/2,.5+i*dh*.3,-.15,{t:.5,r:.1}); cb(hinge,dw*.74,.16,.03,0xb9d3cf,dw/2,.58+i*dh*.3,-.28,{t:.6}); }
+  cb(hinge,.08,dh*.28,.1,0xb9c7c3,dw-.16,dh*.55,.2,{r:.3,m:.4});
+  hinge.rotation.y=-2.5; R3.door=hinge;
+}
+function buildChestShell(L,g,W0,H0,D0){
+  const t=.16, wood=0x9c5d2c, woodD=0x7a4520;
+  cb(g,W0+2*t,H0+2*t,t,woodD,0,H0/2,-D0/2-t/2,{r:.7});
+  for(const s of [-1,1]) cb(g,t,H0+2*t,D0+t,wood,s*(W0/2+t/2),H0/2,0,{r:.6});
+  cb(g,W0+2*t+.12,t,D0+t+.12,wood,0,H0+t/2,0,{r:.55}); cb(g,W0+2*t,t+.1,D0+t,woodD,0,-t/2-.05,0,{r:.7});
+  for(const s of [-1,1]) for(const z of [-1,1]) cb(g,.16,.2,.16,woodD,s*(W0/2),-0.2,z*(D0/2-.05),{r:.7});
+  for(const s of [-1,1]) cb(g,.05,H0+2*t+.02,.05,0xd4af37,s*(W0/2+t),H0/2,D0/2+t/2,{r:.3,m:.7});
+  L.rows.forEach((row,r)=>{ if(r<L.rows.length-1) cb(g,W0,.05,D0,woodD,0,rowY(L,r)-.025,0,{r:.7}); });
+  const bow=new THREE.Group(); bow.position.set(0,H0+t+.16,D0/2-.1); g.add(bow);
+  cb(g,.16,.02,D0+t+.14,0xdc2626,0,H0+t+.01,0,{r:.45}); cb(g,W0+2*t+.14,.02,.16,0xdc2626,0,H0+t+.01,D0/2-.1,{r:.45});
+  for(const s of [-1,1]){ const m=tor(bow,.2,.06,0xdc2626,s*.2,0,0,Math.PI*2,{r:.45}); m.scale.set(1,.7,1); m.rotation.z=s*.3; }
+  sp(bow,.08,0xb91c1c,0,0,.02,{r:.45}); R3.bow=bow;
+}
+function buildCaseShell(L,g,W0,H0,D0){
+  const t=.14, frame=0x232b52;
+  cb(g,W0+2*t,H0+2*t,t,0x2c3768,0,H0/2,-D0/2-t/2,{r:.6,e:0x1b2350,ei:.6});
+  for(const s of [-1,1]) cb(g,t,H0+2*t,D0+t,frame,s*(W0/2+t/2),H0/2,0,{r:.35,m:.5});
+  cb(g,W0+2*t,t,D0+t,frame,0,H0+t/2,0,{r:.35,m:.5}); cb(g,W0+2*t,.3,D0+t,frame,0,-.15,0,{r:.35,m:.5});
+  cb(g,W0,.06,.1,0xffffff,0,H0-.06,D0/2-.1,{e:0xfff3d1,ei:1});
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(W0+.25,(W0+.25)*96/512),new THREE.MeshBasicMaterial({map:signTex('KONBINI 24H','#ffb703')}));
+  sign.position.set(0,H0+t+.36,D0/2); g.add(sign); cb(g,W0+.35,(W0+.25)*96/512+.1,.08,0x0d1230,0,H0+t+.36,D0/2-.05,{r:.5});
+  L.rows.forEach((row,r)=>{ const y=rowY(L,r), warm=row.zone==='warm';
+    cb(g,W0,RH-.02,.02,warm?0x8a4420:0x33478f,0,y+RH/2,-D0/2+.012,{r:.7,e:warm?0x6a2a0c:0x1c2a66,ei:.9});
+    if(warm){ cb(g,W0*.9,.05,.08,0xffb36b,0,y+RH-.08,-D0/2+.2,{e:0xff7a1a,ei:1.2}); const pl=new THREE.PointLight(0xff9a4d,.6,2.6); pl.position.set(0,y+RH*.7,.3); g.add(pl); }
+  });
+}
+/* ---- one drawer (children move with it) ---- */
+function buildDrawer(L,dg,r,W0){
+  const M=S.mode, z=L.rows[r].zone, D=DZ(L), wt=.04;
+  if(M==='tidy'){
+    const tintC = z==='freezer'?0xcfe8fb : z==='veg'?0xbfe3a5 : 0xe6f4f1;
+    const wh=L.layers*LH*.62;
+    cb(dg,W0-.04,.04,D-.02,tintC,0,.0,0,{r:.25,t:.85});
+    for(const s of [-1,1]) cb(dg,wt,wh,D-.02,tintC,s*(W0/2-.04),wh/2,0,{r:.1,t:.3});
+    cb(dg,W0-.04,wh,wt,tintC,0,wh/2,-D/2+.02,{r:.1,t:.3});
+    cb(dg,W0-.04,wh*.75,.05,tintC,0,wh*.375,D/2,{r:.15,t:.5});
+    cb(dg,W0*.36,.06,.06,0xb9c7c3,0,wh*.68,D/2+.05,{r:.3,m:.4});
+    if(z==='freezer') for(let i=0;i<4;i++) sp(dg,.04,0xffffff,-W0/2+.3+i*(W0-.6)/3,wh*.7,D/2+.03,{r:.2,e:0xffffff,ei:.4},1,.5,1);
+  } else if(M==='gift'){
+    cb(dg,W0-.04,.04,D-.02,0xe9cfa5,0,0,0,{r:.9});
+    for(const s of [-1,1]) cb(dg,wt+.02,LH*.7,D-.02,0xb47a43,s*(W0/2-.04),LH*.35,0,{r:.7});
+    cb(dg,W0-.04,LH*.7,wt+.02,0xb47a43,0,LH*.35,-D/2+.02,{r:.7});
+    cb(dg,W0+.02,LH*.62,.07,0x9c5d2c,0,LH*.31,D/2+.02,{r:.6});
+    sp(dg,.07,0xd4af37,0,LH*.36,D/2+.1,{r:.25,m:.8});
+  } else {
+    const warm=z==='warm';
+    cb(dg,W0-.04,.04,D-.02,warm?0x5a2c16:0x34406e,0,0,0,{r:.4,m:.5,e:warm?0x3a1a08:0x141c44,ei:.6});
+    for(const s of [-1,1]) cb(dg,wt,.1,D-.02,0xa4acc9,s*(W0/2-.04),.05,0,{r:.3,m:.6});
+    const rail=cb(dg,W0,.13,.04,warm?0xff8a3d:0x5b74d6,0,.06,D/2+.02,{r:.4,e:warm?0xff6a00:0x2d4bd6,ei:.35});
+    R3.rails[r]=rail;
+  }
+}
+/* ---- camera ---- */
+function fitRenderer(snap=true){
+  if(!S||!R3) return;
+  const wrap=$('#stageWrap'), cw=wrap.clientWidth, ch=wrap.clientHeight; if(!cw||!ch) return;
+  R3.renderer.setSize(cw,ch,false); R3.camera.aspect=cw/ch; R3.camera.updateProjectionMatrix();
+  setView(R3.view,R3.openR,!!snap);
+}
+window.addEventListener('resize',()=>fitRenderer());
+// drawer-view camera presets: steeper = less of the front items hides the back row
+const CAM_ANGLES=[{n:'Cao',i:'🎥',v:new THREE.Vector3(0,.97,.26),k:.56},{n:'Thẳng',i:'⬇️',v:new THREE.Vector3(0,1,.05),k:.54},{n:'Xéo',i:'📐',v:new THREE.Vector3(0,.86,.5),k:.62}];
+function cycleCam(){ R3.camMode=((R3.camMode||0)+1)%CAM_ANGLES.length; localStorage.setItem('fridgeTrio.cam',R3.camMode); if(R3.view==='drawer') setView('drawer',R3.openR); updCamBtn(); tone(520,.06,'sine',.04); }
+function updCamBtn(){ const b=document.getElementById('bCam'); if(b){ const a=CAM_ANGLES[R3.camMode||0]; b.innerHTML=`${a.i}<small>${a.n}</small>`; } }
+function setView(view,r,snap){
+  const L=S.L, cam=R3.camera, vf=THREE.MathUtils.degToRad(cam.fov)/2, W0=L.cols*CS, H0=L.rows.length*RH;
+  R3.view=view;
+  if(view==='front'){
+    const top = S.mode==='gift'?.5 : S.mode==='shop'?.75 : .3;
+    const w=W0+(S.mode==='tidy'?1.0:.8), h=H0+.5+top, yMid=(H0+top)/2-.08;
+    const d=Math.max((h/2)/Math.tan(vf),(w/2)/(Math.tan(vf)*cam.aspect))*1.04+CABD(L)*.7;
+    const v=new THREE.Vector3(.24,.3,1).normalize();
+    R3.camLook.set(0,yMid,0); R3.camPos.set(v.x*d,yMid+v.y*d,v.z*d);
+  } else {
+    const y=rowY(L,r), zc=OPENZ(L), w=W0+.7, dz=DZ(L)+.7;
+    const d=Math.max((w/2)/(Math.tan(vf)*cam.aspect),(dz*CAM_ANGLES[R3.camMode||0].k)/Math.tan(vf))*1.12+.5;
+    const v=CAM_ANGLES[R3.camMode||0].v.clone().normalize();
+    const ym=y+L.layers*LH*.45; R3.camLook.set(0,ym,zc-.05); R3.camPos.set(0,ym+v.y*d,zc+v.z*d);
+  }
+  if(snap){ R3.snapCam=true; }
+}
+function openDrawer(r){
+  if(!S||S.done) return;
+  if(R3.openR===r) return;
+  R3.drawers.forEach((dg,i)=>dg.userData.zt = i===r?OPENZ(S.L):0);
+  R3.openR=r; setView('drawer',r);
+  tone(300,.08,'sine',.05); tone(420,.08,'sine',.04,.06);
+  const L=S.L;
+  if(!S.sel || stockLeft(S.sel)<=0 || !canAnywhere(S.sel,r)){ const id=Object.keys(L.stock).find(id=>stockLeft(id)>0 && canAnywhere(id,r)) || Object.keys(L.stock).find(id=>stockLeft(id)>0); S.sel=id||null; }
+  render();
+}
+function closeDrawer(){
+  if(R3.openR<0) return;
+  R3.drawers.forEach(dg=>dg.userData.zt=0); R3.openR=-1; setView('front');
+  tone(420,.08,'sine',.05); tone(300,.08,'sine',.04,.06);
+  render();
+}
+function canAnywhere(id,r){ const L=S.L, occ=occMap(L,S.placed); for(let d=0;d<L.depth;d++) for(let c=0;c<L.cols;c++) if(landing(L,S.placed,id,r,c,d,occ)!=null) return true; return false; }
+
+/* ---- items ---- */
+function makeItem(p){
+  const M=S.mode, g=itemModel(M,p.id), w=W(M,p.id);
+  g.traverse(m=>{ if(m.isMesh&&m.material.color) m.userData.c0=m.material.color.clone(); });
+  const ph=Math.max(.35,g.userData.h);
+  const pick=new THREE.Mesh(new THREE.BoxGeometry(w*CS*.92,ph,CS*.9),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false}));
+  pick.position.y=ph/2; pick.userData={uid:p.uid}; g.add(pick);
+  const o={g,p,w,pick,born:R3.clock.elapsedTime,sad:false,sadSince:0,broken:false,combo:false,smelly:!!(M==='tidy'&&def('tidy',p.id).smelly),raw:!!(M==='tidy'&&def('tidy',p.id).raw),ob:null,fx:[]};
+  if(o.smelly) for(let i=0;i<3;i++){ const s=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),new THREE.MeshBasicMaterial({color:0x84cc16,transparent:true,opacity:.55,depthWrite:false})); g.add(s); o.fx.push(s); }
+  if(o.raw){ const d=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),new THREE.MeshBasicMaterial({color:0x3b82f6,transparent:true,opacity:.85})); d.scale.y=1.4; g.add(d); o.fx.push(d); }
+  const el=document.createElement('div'); el.className='ob'; $('#ov').appendChild(el); o.ob=el;
+  R3.drawers[p.r].add(g); return o;
+}
+function decalSets(){ // for each pad (column) of the open drawer: would a ready-to-eat item landing here get dripped on / smelled?
+  const L=S.L, drip=new Set(), smell=new Set();
+  if(S.mode!=='tidy') return {drip,smell};
+  for(const [k,pad] of R3.pads){ const {r,c,d,z}=pad.userData; if(r!==R3.openR||z>=L.layers) continue;
+    const cell={id:'__cell',r,c,d,z};
+    for(const q of S.placed){ const b=def('tidy',q.id);
+      if(b.raw && L.rows[r].zone==='cool' && L.rows[q.r].zone==='cool' && q.r<r && q.d===d && q.c<=c && c<q.c+W('tidy',q.id)) drip.add(k);
+      if(b.smelly && q.r===r){ const wq=W('tidy',q.id), over=q.d===d && q.c<=c && c<q.c+wq;
+        const side = q.z===z && ((q.d===d && (q.c+wq===c || c+1===q.c)) || (Math.abs(q.d-d)===1 && q.c<=c && c<q.c+wq));
+        if(side || (Math.abs(q.z-z)===1 && over)) smell.add(k); } }
+  }
+  return {drip,smell};
+}
+function paintDecals(){
+  const L=S.L, occ=occMap(L,S.placed);
+  for(const [k,pad] of R3.pads){ const {r,c,d}=pad.userData; const z=colHeight(L,occ,r,c,d); pad.userData.z=z; pad.position.y=.06+z*LH; pad.userData.full=z>=L.layers; }
+  const {drip,smell}=decalSets(), open=R3.openR;
+  for(const [k,pad] of R3.pads){ let col=0, op=0, map=null; const r=pad.userData.r;
+    if(r===open && pad.visible){
+      if(drip.has(k)){ col=0x60a5fa; op=.55; map=dropTex(); }
+      else if(smell.has(k)){ col=0x84cc16; op=.35; }
+      if(S.canCells&&S.canCells.has(k)){ col=0x22c55e; op=.3; map=null; }
+      if(S.pvCells&&S.pvCells.has(k)){ col=S.pvBad?0xef4444:0x22c55e; op=.65; map=null; }
+    }
+    pad.material.color.setHex(col||0xffffff); pad.material.opacity=op; if(pad.material.map!==map){ pad.material.map=map; pad.material.needsUpdate=true; }
+  }
+}
+function sync3D(ev,gv,sv){
+  const L=S.L, M=S.mode, seen=new Set();
+  for(const p of S.placed){
+    seen.add(p.uid);
+    let o=R3.meshes.get(p.uid); if(!o){ o=makeItem(p); R3.meshes.set(p.uid,o); }
+    o.g.position.set(cellX(L,p.c,o.w),.05+p.z*LH,cellZ(L,p.d));
+    const a=def(M,p.id);
+    o.covered = S.placed.some(q=>q!==p && q.r===p.r && q.z===p.z+1 && footOverlap(L,p,q));
+    if(M==='tidy'){ const iss=ev[p.uid]||[]; const sad=iss.length>0; if(sad&&!o.sad) o.sadSince=R3.clock.elapsedTime; o.sad=sad;
+      o.ob.innerHTML=sad?`<span class="mood no">${iss[0].icon}</span>`:''; }
+    if(M==='gift'){ o.broken=gv.broken.has(p.uid);
+      o.ob.innerHTML=`<span class="coin ${o.broken?'x':''}">${o.broken?0:a.v}</span>${o.broken?'<span class="pilltag frag">💥 vỡ</span>':a.heavy?'<span class="pilltag">nặng</span>':a.fragile?'<span class="pilltag frag">dễ vỡ</span>':''}`; }
+    if(M==='shop'){ o.combo=sv.rows[p.r].uids.includes(p.uid); o.ob.innerHTML=`<span class="coin">${a.v}</span>`; }
+  }
+  for(const [uid,o] of R3.meshes) if(!seen.has(uid)){ o.g.parent&&o.g.parent.remove(o.g); o.ob.remove(); R3.meshes.delete(uid); }
+  paintDecals();
+  if(M==='shop') sv.rows.forEach((rr,r)=>{ const rail=R3.rails[r]; if(rail){ rail.material.emissiveIntensity = rr.combo?1.6:.35; rail.material.emissive.setHex(rr.combo?0xffc233:(L.rows[r].zone==='warm'?0xff6a00:0x2d4bd6)); } });
+  // drawer front labels (front view)
+  L.rows.forEach((row,r)=>{ const el=R3.dEls[r]; if(!el) return;
+    const mine=S.placed.filter(p=>p.r===r);
+    let html='';
+    if(M==='tidy'){ const sad=mine.filter(p=>(ev[p.uid]||[]).length).length;
+      html=`<span class="dlab">${ZONE[row.zone].i} ${ZONE[row.zone].n} · ${mine.length?(sad?`<b class="bad">😣 ${sad}</b>`:`😊 ${mine.length}`):'trống'}</span>`; }
+    if(M==='gift'){ const v=mine.reduce((s,p)=>s+(gv.broken.has(p.uid)?0:def('gift',p.id).v),0), nb=mine.filter(p=>gv.broken.has(p.uid)).length;
+      html=`<span class="dlab">Ngăn ${r+1} · 🪙 ${v}${nb?` · <b class="bad">💥${nb}</b>`:''}</span>`; }
+    if(M==='shop'){ const rr=sv.rows[r]; html=`<span class="rail ${rr.combo?'on':''}">${ZONE[row.zone].i} ${rr.combo?'✨ '+COMBOS[rr.combo].n+' · ':'Bán lẻ · '}${rr.value}🪙</span>`; }
+    el.innerHTML=html; });
+}
+function toScreen(v){ const p=v.clone().project(R3.camera); const c=R3.renderer.domElement; return {x:(p.x+1)/2*c.clientWidth, y:(1-p.y)/2*c.clientHeight, z:p.z}; }
+function worldToClient(v){ const rect=R3.renderer.domElement.getBoundingClientRect(), s=toScreen(v); return {x:rect.left+s.x,y:rect.top+s.y}; }
+function padScreen(r,c,d){ const pad=R3.pads.get(pk(r,c,d)); const v=new THREE.Vector3(); pad.getWorldPosition(v); return worldToClient(v); }
+function drawerScreen(r){ const dg=R3.drawers[r]; const v=new THREE.Vector3(0,LH*.45,DZ(S.L)/2); dg.localToWorld(v); return worldToClient(v); }
+function itemScreen(uid){ const o=R3.meshes.get(uid); if(!o) return null; const v=new THREE.Vector3(0,o.g.userData.h*.5,0); o.g.localToWorld(v); return worldToClient(v); }
+function raycast(x,y,list){
+  const c=R3.renderer.domElement.getBoundingClientRect();
+  if(x<c.left||x>c.right||y<c.top||y>c.bottom) return null;
+  const ndc=new THREE.Vector2((x-c.left)/c.width*2-1,-(y-c.top)/c.height*2+1);
+  R3.scene.updateMatrixWorld(); R3.camera.updateMatrixWorld();
+  R3.ray.setFromCamera(ndc,R3.camera); const h=R3.ray.intersectObjects(list,false)[0]; return h?h.object.userData:null;
+}
+function raycastAll(x,y,list){
+  const c=R3.renderer.domElement.getBoundingClientRect();
+  if(x<c.left||x>c.right||y<c.top||y>c.bottom) return [];
+  const ndc=new THREE.Vector2((x-c.left)/c.width*2-1,-(y-c.top)/c.height*2+1);
+  R3.scene.updateMatrixWorld(); R3.camera.updateMatrixWorld();
+  R3.ray.setFromCamera(ndc,R3.camera); return R3.ray.intersectObjects(list,false).map(h=>h.object.userData);
+}
+// column under the pointer for item id: the ray can cross a tall front stack's top and reach the cell behind it;
+// prefer the first column the item can actually go into (optionally on layer z), else the first one hit
+function padFor(x,y,id,z){ const hits=raycastAll(x,y,openPads()); if(!hits.length) return null; if(!id) return hits[0];
+  const ok=hits.find(h=>{ const a=bestAnchor(id,h.r,h.c,h.d); return a!=null && (z==null || landing(S.L,S.placed,id,h.r,h.c,h.d)===z); });
+  return ok || hits[0]; }
+const openPads=()=>{ const out=[]; for(const [k,p] of R3.pads) if(p.userData.r===R3.openR) out.push(p); return out; };
+const openItemPicks=()=>{ const out=[]; for(const [u,o] of R3.meshes) if(o.p.r===R3.openR) out.push(o.pick); return out; };
+function setGhost(id,r,c,d,z,bad){
+  if(R3.ghostId!==id){ if(R3.ghost&&R3.ghost.parent) R3.ghost.parent.remove(R3.ghost);
+    const g=itemModel(S.mode,id); g.traverse(m=>{ if(m.isMesh){ m.material=m.material.clone(); m.material.transparent=true; m.material.opacity=.6; m.material.depthWrite=false; m.castShadow=false; } });
+    R3.ghost=g; R3.ghostId=id; }
+  if(r==null){ R3.ghost.visible=false; return; }
+  if(R3.ghost.parent!==R3.drawers[r]) R3.drawers[r].add(R3.ghost);
+  R3.ghost.visible=true; R3.ghost.position.set(cellX(S.L,c,W(S.mode,id)),.08+z*LH,cellZ(S.L,d));
+  tint(R3.ghost,bad?0xef4444:0x22c55e,.45);
+}
+function hideGhost(){ if(R3&&R3.ghost) R3.ghost.visible=false; }
+function tint(o,hex,amt){ o.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive){ m.material.emissive.setHex(hex); m.material.emissiveIntensity=amt; } }); }
+
+/* ---- loop ---- */
+const easeBack=x=>{ const c1=1.70158,c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); };
+let _lastT=0;
+function loop(){ requestAnimationFrame(loop); frame(); }
+function frame(){
+  if(!R3||!S||$('#game').classList.contains('hidden')) return;
+  const t=R3.clock.getElapsedTime(), dt=Math.min(.05,t-_lastT); _lastT=t; const L=S.L;
+  // drawers slide, camera glides
+  const kk=1-Math.exp(-dt*9);
+  R3.drawers.forEach(dg=>{ dg.position.z += (dg.userData.zt-dg.position.z)*(R3.snapCam?1:kk); });
+  const sway = R3.view==='front' && !(P&&P.moved) ? new THREE.Vector3(Math.sin(t*.45)*.1,Math.sin(t*.31)*.04,0) : new THREE.Vector3();
+  const tp=R3.camPos.clone().add(sway);
+  if(R3.snapCam){ R3.camera.position.copy(tp); R3.curLook.copy(R3.camLook); R3.snapCam=false; }
+  else { R3.camera.position.lerp(tp,1-Math.exp(-dt*6)); R3.curLook.lerp(R3.camLook,1-Math.exp(-dt*6)); }
+  R3.camera.lookAt(R3.curLook);
+  for(const [uid,o] of R3.meshes){
+    const k=Math.min(1,(t-o.born)/.26), s=k<1?Math.max(.2,easeBack(k)):1;
+    let sy=s, sx=s, rz=0, yo=(1-k)*.45;
+    if(o.broken){ sy*=.55; sx*=1.12; }
+    if(o.sad){ const q=t-o.sadSince; rz = q<.5 ? Math.sin(q*40)*.12*(1-q*2) : Math.sin(t*3)*.03; }
+    if(o.combo) yo+=Math.abs(Math.sin(t*3+o.g.position.x))*.05;
+    o.g.scale.set(sx,sy,s); o.g.rotation.z=rz; o.g.position.y=.05+o.p.z*LH+yo;
+    const hex=o.sad?0xff2020:o.combo?0xffb703:0x000000, amt=o.sad?.5+Math.sin(t*6)*.18:o.combo?.28:0;
+    o.g.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive&&m!==o.pick){ m.material.emissive.setHex(hex); m.material.emissiveIntensity=amt; if(m.userData.c0){ if(o.broken) m.material.color.copy(m.userData.c0).multiplyScalar(.55); else m.material.color.copy(m.userData.c0); } } });
+    o.fx.forEach((f,i)=>{ if(o.smelly){ const a=t*1.6+i*2.1; f.position.set(Math.cos(a)*.22,o.g.userData.h+.12+((t*.5+i*.33)%1)*.35,Math.sin(a)*.1); f.material.opacity=.6*(1-((t*.5+i*.33)%1)); }
+      else if(o.raw){ const ph=(t*.9)%1; const below=o.p.z>0||L.rows.some((row,r)=>r>o.p.r&&row.zone==='cool'); f.visible=below; f.position.set(0,-ph*.6,0); } });
+  }
+  for(let i=R3.anims.length-1;i>=0;i--){ if(R3.anims[i](t)) R3.anims.splice(i,1); }
+  R3.renderer.render(R3.scene,R3.camera);
+  // overlays
+  for(const [uid,o] of R3.meshes){
+    const show = R3.view==='drawer' && o.p.r===R3.openR && o.ob.innerHTML!=='' && !(o.covered && !o.sad && !o.broken);
+    o.ob.style.display = show?'':'none'; if(!show) continue;
+    const v=new THREE.Vector3(o.w*CS*.3,o.g.userData.h*o.g.scale.y+.06,0); o.g.localToWorld(v);
+    const s=toScreen(v); o.ob.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,-100%)`; }
+  R3.dEls.forEach((el,r)=>{ if(!el) return; const show=R3.view==='front'; el.style.display=show?'':'none'; if(!show) return;
+    const v=new THREE.Vector3(0,LH*.3,DZ(L)/2+.08); R3.drawers[r].localToWorld(v); const s=toScreen(v); el.style.transform=`translate(${s.x}px,${s.y}px) translate(-50%,-50%)`; });
+}
+
+</script>
+
+<!-- ===================== GAME / HUD ===================== -->
+<script>
+/* ===================== GAME / HUD / INPUT ===================== */
+const MODES = {
+  tidy:{name:'Tủ Nhà Ai?', short:'#7 Fridge Tidy Rules', tag:'#7 · Kiểu Is This Seat Taken?', cls:'mc-tidy',
+        pitch:'Kéo từng ngăn tủ ra, rải đồ cho đúng luật chủ nhà rồi đẩy vào.', art:'👵🧄<br>🍰🥩', tray:'Đồ cần cất', unit:'ngăn'},
+  gift:{name:'Tủ Quà Bán Chạy', short:'#2 Clerk Gift Chest', tag:'#2 · Bán ≥ N🪙', cls:'mc-gift',
+        pitch:'Kho nhiều hơn chỗ. Kéo ngăn tủ quà ra, chọn món đáng giá, đạt doanh thu.', art:'🍷🎁<br>🍓🍯', tray:'Kho hàng', unit:'ngăn'},
+  shop:{name:'Konbini Combo', short:'#3 Midnight Konbini', tag:'#3 · Kiểu Dave the Diver', cls:'mc-shop',
+        pitch:'Kéo khay kệ ra, gom đủ nguyên liệu 1 combo trên cùng khay để bán giá cao.', art:'🍜🌭<br>🥚🍺', tray:'Hàng nhập về', unit:'khay'}
+};
+const $=s=>document.querySelector(s);
+const app=$('#app');
+let PROG=JSON.parse(localStorage.getItem('fridgeTrio.v1')||'{}');
+function saveProg(){ localStorage.setItem('fridgeTrio.v1',JSON.stringify(PROG)); }
+let S=null, P=null, AC=null;
+function tone(f,d=.08,type='triangle',vol=.05,delay=0){
+  try{ AC=AC||new (window.AudioContext||window.webkitAudioContext)(); if(AC.state==='suspended') AC.resume(); const t=AC.currentTime+delay;
+    const o=AC.createOscillator(), g=AC.createGain(); o.type=type; o.frequency.setValueAtTime(f,t);
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+d+.02);}catch(e){}
+}
+const sfx={ place:(n=0)=>tone(440+Math.min(n,12)*55,.065), pick:()=>tone(330,.06,'sine'), bad:()=>tone(150,.14,'square',.035),
+  happy:()=>{tone(660,.08);tone(880,.1,'triangle',.05,.07)}, coin:(i=0)=>tone(990+i*40,.06,'sine',.04,i*.05),
+  win:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.14,'triangle',.06,i*.1)) };
+
+/* ---------- HOME ---------- */
+function renderHome(){
+  app.className='';
+  let h=`<div class="home-head"><h1>Fridge <span>Trio</span> 3D</h1><p>Prototype 12 · 3 idea, chung 1 cơ chế "kéo ngăn ra · rải món · đẩy vào"</p></div>
+  <div class="how"><span>👆 Chạm ngăn để kéo ra</span><span>✋ Chọn món → lướt tay để rải</span><span>↩︎ Lướt lùi để rút lại</span><span>⤵ Đẩy ngăn vào</span><span>🧱 Xếp chồng 2 tầng</span></div>`;
+  for(const m of ['tidy','gift','shop']){
+    const M=MODES[m], pr=PROG[m]||[];
+    h+=`<button class="mode-card ${M.cls}" data-mode="${m}"><span class="tag">${M.tag}</span><div class="art">${M.art}</div>
+      <h2>${M.name}</h2><p>${M.pitch}</p><div class="pills">`+
+      LEVELS[m].map((L,i)=>`<span class="pill" data-mode="${m}" data-li="${i}">Màn ${i+1}<small>${'★'.repeat(pr[i]||0)}${'☆'.repeat(3-(pr[i]||0))}</small></span>`).join('')+`</div></button>`;
+  }
+  h+=`<p class="footnote">Bản dựng để cảm nhận cơ chế và luật; mô hình 3D dựng bằng khối cơ bản, chưa phải art cuối. Mọi màn đã được bộ giải tự động kiểm tra là có lời giải. Ở Tủ Quà và Konbini: 🎯 là mục tiêu qua màn, 💯 là doanh thu tối đa, đạt 💯 để được 3★.</p>`;
+  $('#home').innerHTML=h;
+  $('#home').classList.remove('hidden'); $('#game').classList.add('hidden');
+}
+$('#home').addEventListener('click',e=>{
+  const pill=e.target.closest('.pill'), card=e.target.closest('.mode-card');
+  if(pill){ startLevel(pill.dataset.mode,+pill.dataset.li); return; }
+  if(card){ const m=card.dataset.mode, pr=PROG[m]||[]; let li=LEVELS[m].findIndex((_,i)=>!pr[i]); if(li<0) li=0; startLevel(m,li); }
+});
+
+/* ---------- GAME ---------- */
+function startLevel(mode,li){
+  const L={...LEVELS[mode][li], mode};
+  const sv = solutionFor(mode,li) || solve(L);   // pre-solved offline; solve() is only a fallback
+  S={mode, li, L, placed:[], uid:0, hist:[], sel:null, hints:0, sol:sv.solution, perfect:sv.value, done:false, focus:null, focusUid:null, canCells:null, pvCells:null, pvBad:false};
+  app.className='m-'+mode;
+  $('#home').classList.add('hidden'); $('#game').classList.remove('hidden'); $('#modal').classList.add('hidden');
+  $('#tMode').textContent=MODES[mode].short+' · Màn '+(li+1)+'/'+LEVELS[mode].length;
+  $('#tLevel').textContent=L.name;
+  $('#trayTitle').textContent=MODES[mode].tray;
+  renderStatic();
+  if(!R3) init3D();
+  buildScene(); render(); requestAnimationFrame(fitRenderer);
+}
+function stockLeft(id){ return S.L.stock[id]-S.placed.filter(p=>p.id===id).length; }
+function totalLeft(){ return Object.keys(S.L.stock).reduce((s,id)=>s+stockLeft(id),0); }
+function snapshot(){ S.hist.push(JSON.stringify(S.placed)); if(S.hist.length>200) S.hist.shift(); }
+
+function renderStatic(){
+  const L=S.L, M=S.mode;
+  $('#story').innerHTML=`<div class="avatar">${L.owner.e}</div><div class="bubble"><b>${L.owner.n}:</b> ${L.say.replace('__T__',L.target)}</div>`;
+  let r='';
+  if(M==='shop') r+=`<div class="menu-board">`+L.menu.map(cid=>{ const cb=COMBOS[cid]; const base=Object.entries(cb.need).reduce((s,[id,n])=>s+n*def('shop',id).v,0);
+      return `<div class="combo" data-cid="${cid}"><div class="cn">${cb.n}</div><div class="ce">${Object.entries(cb.need).map(([id,n])=>(n>1?`<i>${n}×</i>`:'')+def('shop',id).e).join(' ')}</div><div class="cp">${cb.price}🪙<s>${base}</s></div></div>`; }).join('')+`</div>`;
+  r+=`<div class="chips">`+(L.rules||[]).map(x=>`<span class="chip owner">${x.txt}</span>`).join('')+(L.legend||[]).map(k=>`<span class="chip">${LEGEND[k]}</span>`).join('')+`</div>`;
+  $('#rules').innerHTML=r;
+  $('#meter').classList.toggle('hidden',M==='tidy');
+  $('#cta').classList.toggle('hidden',M==='tidy');
+}
+function canCellsFor(id,r){ // pads (columns) where the selected item can land
+  const L=S.L, w=W(S.mode,id), set=new Set(), occ=occMap(L,S.placed); if(r<0) return set;
+  for(let d=0;d<L.depth;d++) for(let c=0;c<L.cols;c++) for(let a=c-w+1;a<=c;a++) if(landing(L,S.placed,id,r,a,d,occ)!=null){ set.add(pk(r,c,d)); break; }
+  return set;
+}
+function render(){
+  const L=S.L, M=S.mode, ev = M==='tidy'?evalTidy(L,S.placed):null;
+  const gv = M==='gift'?evalGift(L,S.placed):null, sv = M==='shop'?evalShop(L,S.placed):null;
+  S.canCells = S.sel ? canCellsFor(S.sel,R3.openR) : null;
+  sync3D(ev,gv,sv);
+  if(M==='shop') document.querySelectorAll('.combo').forEach(el=>el.classList.toggle('on',sv.rows.some(r=>r.combo===el.dataset.cid)));
+  if(M!=='tidy') renderMeter(S.selling?S.collected:(M==='gift'?gv.total:sv.total));
+  $('#tray').innerHTML=Object.keys(L.stock).map(id=>{
+    const a=def(M,id), w=W(M,id), n=stockLeft(id);
+    return `<div class="tcard w${w} ${n?'':'out'} ${S.sel===id?'sel':''}" data-id="${id}"><span class="emo">${a.e}</span><span class="tn">${a.n}</span><span class="n">×${n}</span>${M!=='tidy'?`<span class="coin">${a.v}</span>`:''}${w>1?`<span class="wdots">${'<i></i>'.repeat(w)}</span>`:''}</div>`;
+  }).join(''); updTrayFade();
+  renderInfo(ev,gv,sv);
+  // stage controls
+  const open=R3.openR>=0, U=MODES[M].unit;
+  $('#dctl').classList.toggle('hidden',!open||S.done);
+  if($('#app').classList.contains('drawer-open')!==(open&&!S.done)){ $('#app').classList.toggle('drawer-open',open&&!S.done); fitRenderer(false); }
+  $('#bUp').disabled = R3.openR<=0; $('#bDown').disabled = !open || R3.openR>=L.rows.length-1;
+  let hint='';
+  if(!S.done){
+    if(!open) hint=`👆 Chạm 1 ${U} để kéo ra`;
+    else if(S.sel && W(M,S.sel)>1) hint=`Giữ & rê trên ngăn để đặt ${def(M,S.sel).n} (dài ${W(M,S.sel)} ô), thả tay để đặt`;
+    else if(S.sel) hint=`Lướt ngón tay trên các ô để rải ${def(M,S.sel).e} · đầy tầng dưới thì rải tầng trên`;
+    else hint='Chọn 1 món ở khay bên dưới';
+  }
+  if(!S.selling){ $('#stageHint').textContent=hint; $('#stageHint').classList.toggle('hidden',!hint); }
+  $('#bUndo').disabled=!S.hist.length;
+  $('#bHint').innerHTML='💡'+(S.hints?`<span class="cnt">${S.hints}</span>`:'');
+  if(M!=='tidy'){ const tot=M==='gift'?gv.total:sv.total, ok=tot>=L.target; const cta=$('#cta'); cta.disabled=!ok||S.done;
+    cta.textContent = ok ? (M==='gift'?`Chốt tủ quà & bán · ${tot}🪙`:`Mở cửa bán · ${tot}🪙`) : `Cần thêm ${L.target-tot}🪙 nữa`; }
+  if(M==='tidy' && !S.done && totalLeft()===0 && Object.values(ev).every(a=>!a.length)){ S.done=true; setTimeout(winTidy,350); }
+}
+function renderMeter(tot,ghost){
+  const L=S.L, max=Math.max(S.perfect||L.target, L.target)*1.08, pct=v=>Math.min(100,v/max*100);
+  $('#meter').innerHTML=`<div class="row"><span class="v">${tot}<small> / ${L.target}🪙 mục tiêu</small></span><span class="d">${ghost!=null&&ghost!==tot?(ghost>tot?'+':'')+(ghost-tot):''}</span></div>
+   <div class="bar"><div class="ghost" style="width:${pct(ghost!=null?Math.max(ghost,tot):tot)}%"></div><div class="fill" style="width:${pct(ghost!=null?Math.min(ghost,tot):tot)}%"></div>
+   <div class="mark" style="left:${pct(L.target)}%"><span>🎯 ${L.target}</span></div>${S.perfect>L.target?`<div class="mark p" style="left:${pct(S.perfect)}%"><span>💯 ${S.perfect}</span></div>`:''}</div>`;
+}
+function traitChips(M,id){
+  const a=def(M,id), o=[];
+  if(M==='tidy'){ if(a.zone) o.push(ZONE[a.zone].i+' '+ZONE[a.zone].n); if(a.smelly) o.push('🤢 Tỏa mùi'); if(a.sensitive) o.push('👃 Dễ ám mùi'); if(a.raw) o.push('💧 Đồ sống, nhỏ nước'); if(a.rte) o.push('🍽️ Ăn liền, sợ nước bẩn');
+    (a.tags||[]).forEach(t=>o.push(t==='protein'?'💪 Đồ đạm':t==='kid'?'👶 Đồ của bé':'🍺 Đồ người lớn')); if(a.likes) o.push('💞 Thích cạnh '+def('tidy',a.likes).n); }
+  if(M==='gift'){ o.push('🪙 '+a.v); if((a.w||1)>1) o.push('↔ '+a.w+' ô'); if(a.heavy) o.push('🏋️ Nặng'); if(a.fragile) o.push('🫧 Dễ vỡ'); }
+  if(M==='shop'){ o.push('🪙 '+a.v+' bán lẻ'); o.push(a.zone==='any'?'🔁 Khay nào cũng được':ZONE[a.zone].i+' Chỉ '+ZONE[a.zone].n); if((a.w||1)>1) o.push('↔ '+a.w+' ô');
+    (S.L.menu||[]).forEach(cid=>{ if(COMBOS[cid].need[id]) o.push('🏷️ '+COMBOS[cid].n); }); }
+  return o.map(t=>`<span>${t}</span>`).join('');
+}
+function renderInfo(ev,gv,sv){
+  const M=S.mode, el=$('#info'), id=S.sel||S.focus;
+  if(M==='tidy'){ const sad=S.placed.filter(p=>ev[p.uid]&&ev[p.uid].length);
+    if(sad.length && (!S.sel || S.focusUid)){ const p=sad.find(q=>q.uid===S.focusUid)||sad[0];
+      el.innerHTML=`<div class="big">${def('tidy',p.id).e}</div><div class="tx"><b>${def('tidy',p.id).n} đang khó chịu</b> <span class="hintline">(ngăn ${p.r+1}, tầng ${p.z+1})</span><div class="why">${ev[p.uid].map(x=>x.icon+' '+x.t).join(' · ')}</div><div class="hintline">${sad.length>1?`+${sad.length-1} món khác cũng chưa vui · `:''}Chạm món đó để lấy ra</div></div>`; return; } }
+  if(id){ el.innerHTML=`<div class="big">${def(M,id).e}</div><div class="tx"><b>${def(M,id).n}</b> <span class="hintline">· còn ${stockLeft(id)}</span><div class="tchips">${traitChips(M,id)}</div></div>`; return; }
+  let msg='';
+  if(M==='tidy') msg = totalLeft()? `Còn <b>${totalLeft()}</b> món cần cất. Mọi món phải 😊 thì tủ mới đóng được.` : 'Tủ đẹp rồi!';
+  if(M==='gift'){ const nb=gv.broken.size; msg = nb? `<span style="color:var(--bad)">💥 ${nb} món bị va vỡ, mất giá!</span> Tách đồ nặng ra.` : `Kho còn <b>${totalLeft()}</b> món, tủ không chứa hết. Ưu tiên món giá cao trên mỗi ô.`; }
+  if(M==='shop'){ const nc=sv.rows.filter(r=>r.combo).length; msg = nc? `✨ ${nc} khay đang bán giá combo. Thử thêm combo khác?` : `Rải đủ nguyên liệu của 1 combo lên <b>cùng 1 khay</b> để bán giá cao.`; }
+  el.innerHTML=`<div class="big">${S.L.owner.e}</div><div class="tx"><div class="hintline" style="color:inherit">${msg}</div><div class="hintline">Chạm 1 món trong khay để xem thông tin.</div></div>`;
+}
+
+/* ---------- placement ---------- */
+function anchorsFor(id,c){ const w=W(S.mode,id), out=[], first=c-Math.floor((w-1)/2); out.push(first); for(let a=c-w+1;a<=c;a++) if(a!==first) out.push(a); return out; }
+function bestAnchor(id,r,c,d){ const occ=occMap(S.L,S.placed); for(const a of anchorsFor(id,c)){ const z=landing(S.L,S.placed,id,r,a,d,occ); if(z!=null) return {c:a,z}; } return null; }
+function placeItem(id,r,c,d,z,opt={}){
+  if(!id || stockLeft(id)<=0) return null;
+  if(!fits(S.L,S.placed,id,r,c,d,z)){ if(!opt.quiet) sfx.bad(); return null; }
+  if(opt.snap!==false) snapshot();
+  const before=valueOf(S.L,S.placed);
+  const p={uid:'u'+(S.uid++), id, r, c, d, z}; S.placed.push(p);
+  S.focus=null; S.focusUid=null; sfx.place(opt.n||0);
+  if(S.mode==='tidy'){ const ev=evalTidy(S.L,S.placed); if(ev[p.uid].length){ S.focusUid=p.uid; setTimeout(sfx.bad,90);} }
+  if(stockLeft(id)<=0 && !opt.keepSel){ const nx=Object.keys(S.L.stock).find(x=>stockLeft(x)>0 && canAnywhere(x,r)); S.sel=nx||null; }
+  render();
+  if(S.mode!=='tidy'){ const s=padScreen(r,c,d); floatAt(s.x,s.y-40,`+${valueOf(S.L,S.placed)-before}🪙`); }
+  return p;
+}
+function removeUid(uid){ const i=S.placed.findIndex(p=>p.uid===uid); if(i<0) return null; const p=S.placed.splice(i,1)[0]; return p; }
+function coveredBy(p){ return S.placed.find(q=>q!==p && q.r===p.r && q.z===p.z+1 && footOverlap(S.L,p,q)); }
+function pickUp(uid){ const p0=S.placed.find(p=>p.uid===uid); if(!p0) return null;
+  if(coveredBy(p0)){ sfx.bad(); tip('Gỡ món tầng trên trước nhé!'); return null; }
+  snapshot(); const p=removeUid(uid); sfx.pick(); return p; }
+let _tipT=null; function tip(t){ const el=$('#stageHint'); el.textContent=t; el.classList.remove('hidden'); el.classList.add('warn'); clearTimeout(_tipT); _tipT=setTimeout(()=>{ el.classList.remove('warn'); if(S) render(); },1300); }
+function floatAt(x,y,txt){ const f=document.createElement('div'); f.className='floaty'; f.textContent=txt; f.style.left=(x-16)+'px'; f.style.top=y+'px'; document.body.appendChild(f); setTimeout(()=>f.remove(),900); }
+
+/* ---------- input: tap drawer to open · select + swipe to fill (prototype 11 style) · drag from tray · tap item to pick up ---------- */
+function canvasHit(e){ return e.target===R3.renderer.domElement; }
+function dragPreview(id,x,y,lift=LIFT){
+  S.pvCells=null; S.pvBad=false;
+  const pad = R3.openR>=0 ? padFor(x,y-lift,id) : null;
+  const g=$('#ghost');
+  if(pad){ const ba=bestAnchor(id,pad.r,pad.c,pad.d);
+    if(ba!=null){ const a=ba.c; S.pvCells=new Set(); for(let i=0;i<W(S.mode,id);i++) S.pvCells.add(pk(pad.r,a+i,pad.d));
+      const hypo=[...S.placed,{uid:'__h',id,r:pad.r,c:a,d:pad.d,z:ba.z}]; let bad=false, note='';
+      if(S.mode==='tidy'){ const now=evalTidy(S.L,S.placed), ev=evalTidy(S.L,hypo), mine=ev.__h;
+        const others=Object.entries(ev).filter(([u,v])=>u!=='__h'&&v.length&&!(now[u]||[]).length).length;
+        bad=!!(mine.length||others); note=`<span class="mood ${bad?'no':''}">${mine.length?mine[0].icon:others?'😣':'😊'}</span>`; }
+      else renderMeter(valueOf(S.L,S.placed),valueOf(S.L,hypo));
+      setGhost(id,pad.r,a,pad.d,ba.z,bad);
+      if(note){ const s=padScreen(pad.r,a,pad.d); g.style.display='block'; g.style.left=s.x+'px'; g.style.top=(s.y-70)+'px'; g.innerHTML=note; } else g.style.display='none';
+    } else { S.pvCells=new Set([pk(pad.r,pad.c,pad.d)]); S.pvBad=true; setGhost(id,null); domGhost(id,x,y,true,lift); }
+  } else { setGhost(id,null); domGhost(id,x,y,false,lift); if(S.mode!=='tidy') renderMeter(valueOf(S.L,S.placed)); }
+  paintDecals();
+  return pad;
+}
+function domGhost(id,x,y,bad,lift=LIFT){ const g=$('#ghost'); g.style.display='block'; g.style.left=x+'px'; g.style.top=(y-lift)+'px'; g.innerHTML=`<div class="gt ${bad?'bad':''}">${def(S.mode,id).e}</div>`; }
+function clearPreview(){ if(!S) return; S.pvCells=null; S.pvBad=false; hideGhost(); $('#ghost').style.display='none'; if(R3) paintDecals(); }
+
+
+/* tray: mouse wheel scrolls sideways; fades + arrows show there are more items off-screen */
+function updTrayFade(){ const tr=$('#tray'); if(!tr) return; const w=$('#trayWrap');
+  w.classList.toggle('more-l',tr.scrollLeft>4); w.classList.toggle('more-r',tr.scrollLeft+tr.clientWidth<tr.scrollWidth-4); }
+$('#tray').addEventListener('scroll',updTrayFade);
+$('#tray').addEventListener('wheel',e=>{ const d=Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY; if(!d) return; e.preventDefault(); $('#tray').scrollLeft+=d; },{passive:false});
+window.addEventListener('resize',updTrayFade);
+document.addEventListener('pointerdown',e=>{
+  if(S&&S.hover){ S.hover=false; clearPreview(); }
+  if(S&&S.selling){ S.fast=true; return; }
+  if(!S||S.done||$('#game').classList.contains('hidden')||!$('#modal').classList.contains('hidden')) return;
+  const tc=e.target.closest('.tcard'), tr=$('#tray');
+  if(tc){ P={kind:'tray',id:tc.dataset.id,x:e.clientX,y:e.clientY,moved:false,sl:tr.scrollLeft}; return; }
+  if(e.target.closest('#tray')){ P={kind:'trayScroll',x:e.clientX,y:e.clientY,sl:tr.scrollLeft,moved:true,vx:0,lx:e.clientX,lt:performance.now()}; return; }
+  if(!canvasHit(e)){ P=null; return; }
+  e.preventDefault();
+  if(R3.openR<0){ const dr=raycast(e.clientX,e.clientY,R3.drawerPicks); P = dr?{kind:'drawer',r:dr.drawer,x:e.clientX,y:e.clientY}:null; return; }
+  // the column under the finger is found from the stack tops (pads ride on top of each stack), not from item side faces
+  const pad=padFor(e.clientX,e.clientY,S.sel&&stockLeft(S.sel)>0?S.sel:null);
+  const topIt = pad ? S.placed.filter(p=>p.r===pad.r&&p.d===pad.d&&p.c<=pad.c&&pad.c<p.c+W(S.mode,p.id)).sort((a,b)=>b.z-a.z)[0] : null;
+  const it = topIt ? {uid:topIt.uid} : (pad ? null : raycast(e.clientX,e.clientY,openItemPicks()));
+  const zl = pad && S.sel ? landing(S.L,S.placed,S.sel,pad.r,pad.c,pad.d) : null;
+  const itemFirst = !!(topIt && S.sel && bestAnchor(S.sel,pad.r,pad.c,pad.d)==null);   // nothing fits here: the tap means "take this item"
+  if(pad && S.sel && W(S.mode,S.sel)===1 && zl!=null && !itemFirst){
+    const p=placeItem(S.sel,pad.r,pad.c,pad.d,zl,{n:0,keepSel:true});
+    if(p){ P={kind:'paint',id:S.sel,r:pad.r,z:zl,stroke:[p],last:pk(pad.r,pad.c,pad.d),touch:e.pointerType==='touch',x:e.clientX,y:e.clientY,moved:true}; return; }
+  }
+  // wide items (2–3 cells): press, slide the green/red preview around, release to place
+  if(pad && S.sel && W(S.mode,S.sel)>1 && stockLeft(S.sel)>0 && !itemFirst){
+    P={kind:'hold',id:S.sel,lift:e.pointerType==='touch'?PAINT_OFF:0,x:e.clientX,y:e.clientY};
+    dragPreview(P.id,e.clientX,e.clientY,P.lift); return; }
+  if(it){ P={kind:'tile',uid:it.uid,x:e.clientX,y:e.clientY,moved:false}; return; }
+  if(pad){ P={kind:'cell',r:pad.r,c:pad.c,d:pad.d,x:e.clientX,y:e.clientY,moved:false}; return; }
+  const dr=raycast(e.clientX,e.clientY,R3.drawerPicks.filter(p=>p.userData.drawer!==R3.openR));
+  P = dr?{kind:'drawer',r:dr.drawer,x:e.clientX,y:e.clientY}:null;
+});
+document.addEventListener('pointermove',e=>{
+  if(!P){ if(e.pointerType!=='mouse'||!S||S.done||S.selling||!R3||R3.openR<0) return;
+    const on = S.sel && stockLeft(S.sel)>0 && canvasHit(e) && $('#modal').classList.contains('hidden');
+    if(on && dragPreview(S.sel,e.clientX,e.clientY,0)){ S.hover=true; $('#ghost').style.display=S.mode==='tidy'?$('#ghost').style.display:'none'; }
+    else if(S.hover){ S.hover=false; clearPreview(); }
+    return; }
+  if(P.kind==='paint'){
+    e.preventDefault();
+    const pad=padFor(e.clientX,e.clientY-(P.touch?PAINT_OFF:0),P.id,P.z); if(!pad) return;
+    const key=pk(pad.r,pad.c,pad.d); if(key===P.last) return;
+    // swipe back onto the previous stroke column -> take back the last one
+    if(P.stroke.length>=2){ const prev=P.stroke[P.stroke.length-2];
+      if(prev.r===pad.r&&prev.c===pad.c&&prev.d===pad.d){ const last=P.stroke.pop(); removeUid(last.uid); P.last=key; sfx.pick(); render(); return; } }
+    P.last=key;
+    if(stockLeft(P.id)<=0) return;
+    // one stroke stays on the layer it started on, so sweeping back and forth never stacks by accident
+    if(landing(S.L,S.placed,P.id,pad.r,pad.c,pad.d)===P.z){ const p=placeItem(P.id,pad.r,pad.c,pad.d,P.z,{snap:false,n:P.stroke.length,keepSel:true,quiet:true}); if(p) P.stroke.push(p); }
+    return;
+  }
+  if(P.kind==='trayScroll'){ e.preventDefault(); const tr=$('#tray'), now=performance.now();
+    tr.scrollLeft=P.sl-(e.clientX-P.x); const dt=Math.max(1,now-P.lt); P.vx=Math.max(-2.5,Math.min(2.5,.8*((e.clientX-P.lx)/dt)+.2*P.vx)); /* px/ms, capped so a flick never overshoots wildly */ P.lx=e.clientX; P.lt=now; return; }
+  if(P.kind==='hold'){ e.preventDefault(); dragPreview(P.id,e.clientX,e.clientY,P.lift); return; }
+  if(P.kind==='drawer'||P.kind==='cell') return;
+  if(!P.moved && Math.hypot(e.clientX-P.x,e.clientY-P.y)>8){
+    if(P.kind==='tray' && Math.abs(e.clientX-P.x)>Math.abs(e.clientY-P.y)*1.2 && e.clientY-P.y>-20){   // horizontal swipe scrolls the tray
+      Object.assign(P,{kind:'trayScroll',moved:true,vx:0,lx:e.clientX,lt:performance.now()}); return; }
+    if(R3.openR<0){ P=null; return; }
+    P.moved=true;
+    if(P.kind==='tile'){ const p=pickUp(P.uid); if(!p){ P=null; return; } P.id=p.id; }
+    if(stockLeft(P.id)<=0){ P=null; render(); return; }
+    S.sel=P.id; S.focus=null; render();
+  }
+  if(P&&P.moved){ e.preventDefault(); dragPreview(P.id,e.clientX,e.clientY); }
+},{passive:false});
+document.addEventListener('pointerup',e=>{
+  if(!P) return; const q=P; P=null;
+  if(q.kind==='trayScroll'){ let v=q.vx*16; const tr=$('#tray'); if(performance.now()-q.lt>80) v=0;
+    const glide=()=>{ if(Math.abs(v)<.5) return updTrayFade(); tr.scrollLeft-=v; v*=.92; requestAnimationFrame(glide); }; glide(); return; }
+  if(q.kind==='paint'){
+    if(stockLeft(q.id)<=0){ const nx=Object.keys(S.L.stock).find(x=>stockLeft(x)>0 && canAnywhere(x,q.r)); S.sel=nx||null; }
+    render(); return;
+  }
+  clearPreview();
+  if(q.kind==='hold'){ const pad=padFor(e.clientX,e.clientY-q.lift,q.id); let ok=false;
+    if(pad){ const a=bestAnchor(q.id,pad.r,pad.c,pad.d); if(a!=null) ok=!!placeItem(q.id,pad.r,a.c,pad.d,a.z,{keepSel:stockLeft(q.id)>1}); }
+    if(!ok){ sfx.bad(); render(); } return; }
+  if(q.kind==='drawer'){ openDrawer(q.r); return; }
+  if(q.moved){ const pad = R3.openR>=0 ? padFor(e.clientX,e.clientY-LIFT,q.id) : null; let ok=false;
+    if(pad){ const a=bestAnchor(q.id,pad.r,pad.c,pad.d); if(a!=null) ok=!!placeItem(q.id,pad.r,a.c,pad.d,a.z); }
+    if(!ok) render(); return; }
+  if(q.kind==='tray'){ S.sel=S.sel===q.id?null:q.id; S.focus=null; S.focusUid=null; sfx.pick(); render(); return; }
+  if(q.kind==='tile'){ const p=pickUp(q.uid); if(p){ S.sel=p.id; S.focus=null; S.focusUid=null; } render(); return; }
+  if(q.kind==='cell' && S.sel){ const a=bestAnchor(S.sel,q.r,q.c,q.d); if(a!=null) placeItem(S.sel,q.r,a.c,q.d,a.z); else sfx.bad(); }
+});
+document.addEventListener('pointercancel',()=>{ P=null; clearPreview(); });
+
+/* ---------- keyboard (desktop) ---------- */
+document.addEventListener('keydown',e=>{
+  if(!S||$('#game').classList.contains('hidden')||!$('#modal').classList.contains('hidden')) return;
+  if(S.selling){ S.fast=true; return; }
+  if(P||S.done) return;
+  const k=e.key, open=R3.openR>=0;
+  if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){ e.preventDefault(); $('#bUndo').click(); return; }
+  if(e.ctrlKey||e.metaKey||e.altKey) return;
+  if(k==='Escape'){ if(S.sel){ S.sel=null; clearPreview(); render(); } else if(open) closeDrawer(); }
+  else if(k==='ArrowUp'||k==='ArrowDown'){ e.preventDefault(); if(!open) openDrawer(0); else $(k==='ArrowUp'?'#bUp':'#bDown').click(); }
+  else if(k==='c'||k==='C') cycleCam();
+  else if(/^[1-9]$/.test(k)){ const id=Object.keys(S.L.stock)[+k-1]; if(id&&stockLeft(id)>0){ S.sel=id; S.focus=null; S.focusUid=null; sfx.pick(); render();
+      const c=document.querySelector('.tcard[data-id="'+id+'"]'); if(c) c.scrollIntoView({inline:'nearest',block:'nearest'}); } }
+});
+
+/* ---------- buttons ---------- */
+$('#bBack').onclick=()=>{ S=null; renderHome(); };
+$('#bUndo').onclick=()=>{ if(!S.hist.length||S.done) return; S.placed=JSON.parse(S.hist.pop()); S.focus=null; S.focusUid=null; sfx.pick(); render(); };
+$('#bReset').onclick=()=>{ if(S.done) return; if(S.placed.length) snapshot(); S.placed=[]; S.focus=null; render(); };
+$('#bPush').onclick=()=>closeDrawer();
+$('#bUp').onclick=()=>{ if(R3.openR>0) openDrawer(R3.openR-1); };
+$('#bCam').onclick=()=>cycleCam();
+$('#bDown').onclick=()=>{ if(R3.openR>=0&&R3.openR<S.L.rows.length-1) openDrawer(R3.openR+1); };
+$('#bHint').onclick=()=>{
+  if(S.done) return;
+  if(!S.sol) return;
+  const same=(p,s)=>p.id===s.id&&p.r===s.r&&p.c===s.c&&p.d===s.d&&p.z===s.z;
+  const match=s=>S.placed.some(p=>same(p,s));
+  // next solution piece: lowest layer first (it must have support), prefer the open drawer
+  let cand=S.sol.filter(s=>!match(s)); if(!cand.length) return;
+  cand.sort((a,b)=>a.z-b.z || (b.r===R3.openR)-(a.r===R3.openR) || (S.mode!=='tidy'?def(S.mode,b.id).v-def(S.mode,a.id).v:0));
+  const s=cand[0]; snapshot();
+  // clear whatever occupies that spot (and anything stacked on it), and free one copy of the item if all are used elsewhere
+  const w=W(S.mode,s.id), spot=p=>p.r===s.r&&p.d===s.d&&p.z>=s.z&&p.c<=s.c+w-1&&s.c<=p.c+W(S.mode,p.id)-1;
+  S.placed=S.placed.filter(p=>!spot(p));
+  if(stockLeft(s.id)<=0){ const wrong=S.placed.filter(p=>p.id===s.id&&!S.sol.some(t=>same(p,t))).sort((a,b)=>b.z-a.z).find(p=>!coveredBy(p)); if(wrong) S.placed.splice(S.placed.indexOf(wrong),1); }
+  if(stockLeft(s.id)<=0||!fits(S.L,S.placed,s.id,s.r,s.c,s.d,s.z)){ S.hist.pop(); tip('Gợi ý chưa đặt được, thử ↶ hoặc ⟲'); return; }
+  if(R3.openR!==s.r) openDrawer(s.r);
+  S.placed.push({uid:'u'+(S.uid++),id:s.id,r:s.r,c:s.c,d:s.d,z:s.z}); S.hints++; S.sel=s.id; S.focus=null;
+  tone(880,.1,'sine',.05); tone(1320,.12,'sine',.04,.08); render();
+};
+/* ---------- selling: customers come one by one, take their drawer, pay with bouncing coins ---------- */
+const CUSTOMERS={gift:['👩‍💼','🧔','👵','👨‍👩‍👧','🧑‍🎄'], shop:['👷','👩‍🎓','🧑‍💼','🧓','🧑‍🎤','🛵']};
+const saleK=()=>S&&S.fast?3:(S&&S.saleK)||1;   // later customers move a bit quicker, a tap fast-forwards
+const saleWait=ms=>new Promise(r=>setTimeout(r,ms/saleK()));
+Object.assign(sfx,{
+  clink:(b=0)=>tone(1700-b*260,.05,'sine',.03),
+  kaching:()=>{ tone(1318,.08,'square',.025); tone(1760,.16,'triangle',.05,.07); },
+  pop:(i=0)=>tone(600+i*45,.05,'sine',.035),
+  step:()=>tone(180,.03,'sine',.02)
+});
+function stageBox(){ const w=$('#stageWrap'); return {w:w.clientWidth,h:w.clientHeight,rect:w.getBoundingClientRect()}; }
+function makeCustomer(emoji){
+  const el=document.createElement('div'); el.className='cust walking';
+  el.innerHTML=`<div class="cbody">${emoji}</div><div class="cbag">🛍️</div><div class="cbub"></div>`;
+  $('#stageWrap').appendChild(el); return el;
+}
+function say(el,html){ const b=el.querySelector('.cbub'); b.innerHTML=html; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
+function moveCustomer(el,x,ms){ el.style.transition=`left ${ms/saleK()}ms linear`; el.style.left=x+'px'; }
+function animate(dur,fn){ return new Promise(res=>{ const t0=performance.now(), D=dur/saleK(); let done=false;
+  const end=()=>{ if(done) return; done=true; fn(1); res(); };
+  const st=now=>{ if(done) return; const k=Math.min(1,(now-t0)/D); fn(k); if(k<1) requestAnimationFrame(st); else end(); };
+  requestAnimationFrame(st); setTimeout(end,D+400); }); }      // timer fallback: rAF can stall in background tabs
+function flyArc(txt,from,to,dur,h,cls){
+  const f=document.createElement('div'); f.className=cls||'flyitem'; f.textContent=txt; document.body.appendChild(f);
+  return animate(dur,k=>{ const e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2; const x=from.x+(to.x-from.x)*e, y=from.y+(to.y-from.y)*e-Math.sin(Math.PI*k)*h;
+    f.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%) scale(${1-.45*k}) rotate(${k*200}deg)`; if(k>=1) f.remove(); });
+}
+// coins burst out of the customer's hand and bounce on the floor, flipping as they spin
+function bounceCoins(n,from,groundY){ return new Promise(res=>{
+  const cs=[]; for(let i=0;i<n;i++){ const el=document.createElement('div'); el.className='bcoin'; el.style.opacity=0; document.body.appendChild(el);
+    cs.push({el,x:from.x,y:from.y,vx:40+Math.random()*230,vy:-(400+Math.random()*260),g:groundY+Math.random()*18-9,ph:Math.random()*6,spin:5+Math.random()*6,b:0,rest:false,delay:i*40}); }
+  let last=performance.now(); const t0=last; let fin=false;
+  const end=()=>{ if(fin) return; fin=true; cs.forEach(c=>{ c.y=c.g; c.rest=true; c.el.style.opacity=1; c.el.style.transform=`translate(${c.x}px,${c.y}px) translate(-50%,-50%)`; }); res(cs); };
+  const step=now=>{ if(fin) return; const sp=S&&S.fast?1.8:1.25, dt=Math.min(.033,(now-last)/1000)*sp; last=now; let alive=false;
+    for(const c of cs){ if((now-t0)*sp<c.delay){ alive=true; continue; } c.el.style.opacity=1;
+      if(!c.rest){ alive=true; c.vy+=1700*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.ph+=c.spin*dt;
+        if(c.y>c.g){ c.y=c.g; if(c.vy>140){ c.vy*=-.55; c.vx*=.6; c.b++; if(c.b<=3) sfx.clink(c.b); } else { c.vy=0; c.vx=0; c.rest=true; } } }
+      const sx=c.rest?1:.25+.75*Math.abs(Math.cos(c.ph)), sq=c.rest?1:(c.g-c.y<4?.8:1);
+      c.el.style.transform=`translate(${c.x}px,${c.y}px) translate(-50%,-50%) scale(${sx},${sq})`; }
+    if(alive) requestAnimationFrame(step); else end(); };
+  requestAnimationFrame(step); setTimeout(end,3200);
+}); }
+async function collectCoins(cs,value){
+  const v=$('#meter .v').getBoundingClientRect(), to={x:v.left+v.width*.35,y:v.top+v.height/2};
+  const base=Math.floor(value/cs.length), extra=value-base*cs.length;
+  const me=S, flights=[];
+  for(let i=0;i<cs.length;i++){ const c=cs[i], share=base+(i<extra?1:0), from={x:c.x,y:c.y}; c.el.remove();
+    // each coin hops once more, then flies into the till
+    flights.push(flyArc('',from,to,460,90,'bcoin fly').then(()=>{ if(S!==me) return; S.collected+=share; renderMeter(S.collected); const m=$('#meter'); m.classList.remove('bump'); void m.offsetWidth; m.classList.add('bump'); sfx.coin(i%8); }));
+    await saleWait(55); }
+  await Promise.all(flights);   // the next customer only comes once every coin of this one is in the till
+  await saleWait(250);
+}
+async function sellSequence(){
+  const L=S.L, M=S.mode, me=S, gv=M==='gift'?evalGift(L,S.placed):null, sv=M==='shop'?evalShop(L,S.placed):null;
+  const alive=()=>S===me;
+  S.selling=true; S.collected=0; S.fast=false; renderMeter(0);
+  const hint=$('#stageHint'); hint.textContent='Chạm để tua nhanh ⏩'; hint.classList.remove('hidden');
+  const cta=$('#cta'); cta.disabled=true; cta.textContent='🛎️ Đang đón khách...';
+  await saleWait(650);
+  const box=stageBox(); let ci=0;
+  for(let r=0;r<L.rows.length && alive();r++){
+    const mine=S.placed.filter(p=>p.r===r); if(!mine.length) continue;
+    const good=mine.filter(p=>!(gv&&gv.broken.has(p.uid))), bad=mine.filter(p=>gv&&gv.broken.has(p.uid));
+    const value = M==='gift' ? good.reduce((s,p)=>s+def('gift',p.id).v,0) : sv.rows[r].value;
+    const combo = M==='shop' ? sv.rows[r].combo : null;
+    // 1) walk in
+    const pool=CUSTOMERS[M], cu=makeCustomer(pool[(S.li*2+ci++)%pool.length]);
+    cu.style.left='-90px'; cu.style.top=(box.h-118)+'px'; void cu.offsetWidth;
+    S.saleK = ci>1?1.35:1;
+    moveCustomer(cu,box.w*.06,720); for(let k=0;k<4;k++) setTimeout(()=>sfx.step(),k*170/saleK());
+    await saleWait(740); if(!alive()) return; cu.classList.remove('walking');
+    say(cu, combo ? `✨ Cho 1 set <b>${COMBOS[combo].n}</b>!<br>${Object.entries(COMBOS[combo].need).map(([id,n])=>def('shop',id).e.repeat(n)).join(' ')}`
+                  : M==='gift' ? `Gói giúp mình <b>ngăn quà ${r+1}</b> nhé! 🎁` : `Lấy mấy món ở <b>khay ${r+1}</b> nha`);
+    // 2) the drawer slides out, the items hop into the bag one by one
+    R3.drawers[r].userData.zt=OPENZ(L)*.55; tone(300,.08,'sine',.04);
+    await saleWait(480); if(!alive()) return;
+    const bagR=cu.querySelector('.cbag').getBoundingClientRect(), bag={x:bagR.left+bagR.width/2,y:bagR.top+bagR.height/2};
+    const order=[...good].sort((a,b)=>b.z-a.z);
+    for(let i=0;i<order.length;i++){ const p=order[i], o=R3.meshes.get(p.uid); const from=itemScreen(p.uid); if(o) o.g.visible=false;
+      if(from) flyArc(Array.from(def(M,p.id).e)[0],from,bag,480,70).then(()=>{ cu.classList.remove('gulp'); void cu.offsetWidth; cu.classList.add('gulp'); });
+      sfx.pop(i); await saleWait(85); }
+    await saleWait(420); if(!alive()) return;
+    if(bad.length){ say(cu,`Mấy món bẹp rồi thì thôi nha 😕 ${bad.map(p=>def('gift',p.id).e).join('')}`); bad.forEach(p=>{ const o=R3.meshes.get(p.uid); if(o) tint(o.g,0xff2020,.6); }); await saleWait(900); }
+    if(combo){ const rail=R3.rails[r]; if(rail){ const t0=R3.clock.elapsedTime; R3.anims.push(t=>{ const k=t-t0; rail.material.emissiveIntensity=1.2+Math.sin(k*20)*.9; return k>1; }); }
+      const bn=document.createElement('div'); bn.className='combobang'; bn.textContent='COMBO! '+COMBOS[combo].n; $('#stageWrap').appendChild(bn); setTimeout(()=>bn.remove(),1300); }
+    R3.drawers[r].userData.zt=0;
+    // 3) pay: coins burst out and bounce
+    say(cu,`Tiền đây! <b>${value}🪙</b>`); sfx.kaching();
+    const hand={x:bag.x+18,y:bag.y-10}, ground=box.rect.top+box.h-14;
+    const cs=await bounceCoins(Math.max(3,Math.min(14,Math.round(value/2.2))),hand,ground); if(!alive()) return;
+    floatAt(hand.x+30,hand.y-50,`+${value}🪙`);
+    await collectCoins(cs,value); if(!alive()) return;
+    // 4) happy, walk out
+    cu.querySelector('.cbody').textContent += combo?'💖':'';
+    say(cu, combo?'Ngon quá, mai ghé tiếp! 😍':M==='gift'?'Quà đẹp ghê, cảm ơn nha! 🥰':'Cảm ơn nha 🙂');
+    await saleWait(420); cu.classList.add('walking'); moveCustomer(cu,box.w+80,900); setTimeout(()=>cu.remove(),1000/saleK());
+    await saleWait(300);
+  }
+  if(!alive()) return;
+  if(S.collected!==valueOf(L,S.placed)){ S.collected=valueOf(L,S.placed); renderMeter(S.collected); }
+  hint.classList.add('hidden');
+  if(M==='gift'&&R3.bow){ const t0=R3.clock.elapsedTime, bw=R3.bow; R3.anims.push(t=>{ const k=Math.min(1,(t-t0)/.6); bw.scale.setScalar(1+Math.sin(k*Math.PI)*.6); bw.rotation.z=Math.sin(k*Math.PI*3)*.2; return k>=1; }); }
+  const tb=document.createElement('div'); tb.className='combobang total'; tb.innerHTML=`Doanh thu <b>${S.collected}🪙</b>`; $('#stageWrap').appendChild(tb); setTimeout(()=>tb.remove(),1500);
+  await saleWait(1100); if(!alive()) return;
+  S.selling=false; finish(starsFor(S.collected));
+}
+$('#cta').onclick=()=>{
+  if(S.done) return; const tot=valueOf(S.L,S.placed); if(tot<S.L.target) return;
+  S.done=true; closeDrawer(); render(); sellSequence();
+};
+function starsFor(tot){
+  const L=S.L, Pf=S.perfect||L.target;
+  let st = tot>=Pf?3 : tot>=L.target+Math.ceil((Pf-L.target)/2)?2 : 1;
+  if(S.mode==='tidy') st = S.hints===0?3 : S.hints===1?2 : 1;
+  else if(S.hints) st=Math.min(st,2);
+  return st;
+}
+function winTidy(){
+  closeDrawer(); sfx.win();
+  setTimeout(()=>{ const d=R3.door; if(d){ const t0=R3.clock.elapsedTime, a0=d.rotation.y; R3.anims.push(t=>{ const k=Math.min(1,(t-t0)/.55); d.rotation.y=a0*(1-easeBack(k)); return k>=1; }); } },550);
+  setTimeout(()=>{ const el=document.createElement('div'); el.className='ob'; const r=$('#stageWrap').getBoundingClientRect(); el.style.transform=`translate(${r.width/2}px,${r.height/2}px)`; el.innerHTML='<span class="bang" style="display:inline-block">Cạch! ✨</span>'; $('#ov').appendChild(el); },1000);
+  setTimeout(()=>finish(starsFor(0)),1700);
+}
+function finish(stars){
+  const m=S.mode, pr=PROG[m]||(PROG[m]=[]); pr[S.li]=Math.max(pr[S.li]||0,stars); saveProg();
+  sfx.win(); confetti();
+  const L=S.L, tot=valueOf(L,S.placed);
+  let sub='';
+  if(m==='tidy') sub = S.hints? `Xong với ${S.hints} lần gợi ý. Làm lại không dùng 💡 để được 3★.` : `${L.owner.n} rất hài lòng! Mọi món đều đúng chỗ.`;
+  else sub = tot>=S.perfect ? `Doanh thu ${tot}🪙, đúng mức tối đa!` : `Doanh thu ${tot}🪙. Mức tối đa là ${S.perfect}🪙. Thử tìm cách xếp tốt hơn?`;
+  if(m!=='tidy'&&S.hints) sub+=' (Có dùng 💡 nên tối đa 2★.)';
+  const last=S.li>=LEVELS[m].length-1;
+  $('#modal').innerHTML=`<div class="sheet"><div class="stars">${[1,2,3].map(i=>`<span class="${i<=stars?'':'off'}">⭐</span>`).join('')}</div>
+   <h3>${stars===3?'Hoàn hảo!':stars===2?'Tốt lắm!':'Qua màn!'}</h3><p>${sub}</p>
+   <div class="btns"><button id="mRetry">Chơi lại</button><button class="pri" id="mNext">${last?'Về menu':'Màn tiếp →'}</button></div></div>`;
+  $('#modal').classList.remove('hidden');
+  $('#mRetry').onclick=()=>{ $('#modal').classList.add('hidden'); startLevel(m,S.li); };
+  $('#mNext').onclick=()=>{ $('#modal').classList.add('hidden'); if(last){ S=null; renderHome(); } else startLevel(m,S.li+1); };
+}
+function confetti(){
+  const set=S.mode==='tidy'?['🍰','🥛','🧀','✨','🥕']:S.mode==='gift'?['🪙','🎀','✨','🍓']:['🪙','✨','🍜','⭐'];
+  for(let i=0;i<34;i++){ const c=document.createElement('div'); c.className='confetti'; c.textContent=set[i%set.length];
+    c.style.left=Math.random()*100+'vw'; c.style.animationDuration=(1.4+Math.random()*1.4)+'s'; c.style.animationDelay=(Math.random()*.4)+'s'; document.body.appendChild(c); setTimeout(()=>c.remove(),3400); }
+}
+renderHome();
+{ const h=location.hash.match(/^#(tidy|gift|shop)-(\d)$/); if(h&&LEVELS[h[1]][+h[2]-1]) startLevel(h[1],+h[2]-1); }
+
+</script>
+</body>
+</html>

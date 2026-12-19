@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Basket Packing Puzzle — 3 Prototypes</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    h1 { font-size: 1.8rem; margin-bottom: 8px; text-align: center; }
+    p.sub { color: var(--muted); margin-bottom: 28px; text-align: center; max-width: 640px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 18px;
+      width: 100%;
+      max-width: 920px;
+    }
+    a.card {
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform .15s, border-color .15s;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    a.card:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .tag {
+      display: inline-block;
+      width: fit-content;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+    }
+    h2 { font-size: 1.15rem; }
+    .desc { font-size: 0.9rem; color: var(--muted); line-height: 1.45; }
+    .cta { margin-top: auto; font-weight: 600; color: var(--accent); font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <h1>Basket Packing Puzzle — 3 Hướng Prototype</h1>
+  <p class="sub">Chạm giới hạn chiều cao giỏ -> quay qua tính tiền để đạt Money Quota mỗi level. Chơi thử cả 3 bản để cảm nhận hướng nào "à há!" nhất.</p>
+  <div class="grid">
+    <a class="card" href="./01-grid-basket.html">
+      <span class="tag">Hướng 1 · Chiến thuật 100%</span>
+      <h2>2D Grid Basket + Synergy</h2>
+      <p class="desc">Lưới 4×6, xếp khối Polyomino có trọng lực. Né vỡ trứng, tránh nóng/lạnh chạm nhau, ăn combo hàng ngang và cặp món trước khi chạm trần.</p>
+      <span class="cta">Chơi Prototype 1 →</span>
+    </a>
+    <a class="card" href="./02-physics-basket.html">
+      <span class="tag">Hướng 2 · Vật lý + Push-Your-Luck</span>
+      <h2>Physics Stacking Basket</h2>
+      <p class="desc">Thả món đồ vật lý 2D vào giỏ có tia laser chiều cao. Chèn món tròn khỏi lăn, cân bằng tháp đồ và đừng để đồ chạm laser quá 1.5s.</p>
+      <span class="cta">Chơi Prototype 2 →</span>
+    </a>
+    <a class="card" href="./03-multi-basket.html">
+      <span class="tag">Hướng 3 · Routing đa giỏ</span>
+      <h2>Multi-Basket Checkout</h2>
+      <p class="desc">3 giỏ song song với chiều cao trần & hệ số nhân tiền khác nhau. Canh băng chuyền để thả đúng giỏ, cố tình chạm trần chốt đơn đúng lúc.</p>
+      <span class="cta">Chơi Prototype 3 →</span>
+    </a>
+    <a class="card" href="./04-mobile-basket.html" style="border-color: rgba(56,189,248,0.45)">
+      <span class="tag">Mobile 9:16 · Hướng 1</span>
+      <h2>Pocket Grid Basket</h2>
+      <p class="desc">Bản dọc 1 ngón tay của Hướng 1: khay 3 món dưới ngón cái, kéo thả lệch ngón 55px chống che, chạm lại để xoay & nút Đổi khay.</p>
+      <span class="cta">Chơi Mobile Hướng 1 →</span>
+    </a>
+    <a class="card" href="./05-mobile-physics.html" style="border-color: rgba(56,189,248,0.45)">
+      <span class="tag">Mobile 9:16 · Hướng 2 (v2)</span>
+      <h2>Pocket Physics Basket v2</h2>
+      <p class="desc">Bản nâng cấp v2: Hộp phẳng + Quả tròn, Đá tan & Bánh xẹp, hệ số Độ Khít (×0.7–×1.5), nút Lắc Giỏ, Sweet Spot (+$20) và máy quét tính tiền từng món.</p>
+      <span class="cta">Chơi Mobile Hướng 2 (v2) →</span>
+    </a>
+    <a class="card" href="./06-mobile-multi-basket.html" style="border-color: rgba(56,189,248,0.45)">
+      <span class="tag">Mobile 9:16 · Hướng 3</span>
+      <h2>Pocket Multi-Basket</h2>
+      <p class="desc">Bản dọc 1 ngón tay của Hướng 3: 3 giỏ A/B/C xếp cạnh nhau vừa màn hình dọc, kéo món từ khay đáy thả vào giỏ tương ứng.</p>
+      <span class="cta">Chơi Mobile Hướng 3 →</span>
+    </a>
+    <a class="card" href="./07-mobile-balatro-basket.html" style="border-color: rgba(250,204,21,0.55)">
+      <span class="tag" style="background:rgba(250,204,21,0.16);color:#facc15">Mobile 9:16 · Balatro × Physics</span>
+      <h2>Balatro Basket Voucher (07)</h2>
+      <p class="desc">3 Giỏ/Ca + Shop Voucher sau mỗi giỏ: tách riêng Doanh Thu (Quota) và Xu Shop (🪙 + Lãi), 10 Voucher +Nền / ×Mult / Phá Luật Vật Lý.</p>
+      <span class="cta" style="color:#facc15">Chơi Prototype 07 →</span>
+    </a>
+    <a class="card" href="./08-mobile-pure-puzzle.html" style="border-color: rgba(34,197,94,0.65)">
+      <span class="tag" style="background:rgba(34,197,94,0.16);color:#4ade80">Hướng Chính · Pure Puzzle (08)</span>
+      <h2>Checkout Pure Puzzle (08)</h2>
+      <p class="desc">Đồ họa quầy siêu thị & vẽ vector từng món, băng chuyền cố định, ô HOLD, chọn nhanh 1 trong 3 Voucher miễn phí giữa các giỏ & 5 level giải đố.</p>
+      <span class="cta" style="color:#4ade80">Chơi Bản Pure Puzzle (08) →</span>
+    </a>
+    <a class="card" href="./09-mobile-drag-paint.html" style="border-color: rgba(56,189,248,0.75)">
+      <span class="tag" style="background:rgba(56,189,248,0.16);color:#38bdf8">Mới · Neatnest Control ×N (09)</span>
+      <h2>NeatStack! Drag-Paint ×N (09)</h2>
+      <p class="desc">Control lưới 2.5D kiểu Neatnest kết hợp Drag-to-Paint rải 1 loạt ×N, kéo lùi tự thu hồi, Tap nhặt ra & 4 màn Sương Lạnh / Kệ Vàng / Combo Tim.</p>
+      <span class="cta" style="color:#38bdf8">Chơi Prototype 09 →</span>
+    </a>
+    <a class="card" href="./10-mobile-hold-pour.html" style="border-color: rgba(245,158,11,0.75)">
+      <span class="tag" style="background:rgba(245,158,11,0.18);color:#f59e0b">Mới · Meal-Kit Hold-to-Pour (10)</span>
+      <h2>Meal-Kit Pack! Hold-to-Pour (10)</h2>
+      <p class="desc">Thùng 2D phẳng nhìn thẳng: Tap chọn món → Giữ ngón tay đứng yên để tự đổ ×N vào ô trống, Sương Xanh Đá Khô, chừa khe nhét Quà VIP 3★ & dán băng keo ASMR.</p>
+      <span class="cta" style="color:#f59e0b">Chơi Prototype 10 →</span>
+    </a>
+    <a class="card" href="./11-mobile-3d-meal-kit.html" style="border-color: rgba(52,211,153,0.8)">
+      <span class="tag" style="background:rgba(52,211,153,0.18);color:#34d399">Mới · Core Fill 3D 10 Màn (11)</span>
+      <h2>Fill The Crate 3D! 10 Levels (11)</h2>
+      <p class="desc">10 màn Core Fill 3D thuần túy trên thùng rộng 4×3 → 6×4×3 tầng (số lượng ×8..×12 mỗi món, Tap chọn + Kéo ngón tay fill, có nút Next Level).</p>
+      <span class="cta" style="color:#34d399">Chơi Prototype 11 →</span>
+    </a>
+    <a class="card" href="./12-fridge-trio.html" style="border-color: rgba(244,180,0,0.85)">
+      <span class="tag" style="background:rgba(244,180,0,0.18);color:#f4b400">Mới · Fridge Trio 3D · 3 idea × 4 màn (12)</span>
+      <h2>Fridge Trio 3D: Tủ Nhà Ai · Giỏ Quà · Konbini Combo (12)</h2>
+      <p class="desc">Three.js 3D, cơ chế như con gốc: chạm ngăn → ngăn kéo trượt ra, camera chúi xuống → chọn món, lướt tay để rải (như prototype 11), ngăn xếp chồng 2 tầng → đẩy ngăn vào, camera lùi lại. 16–60 món mỗi màn. 3 module luật: #7 luật theo chủ nhà kiểu Is This Seat Taken? (mùi, nhỏ nước theo chiều đứng), #2 tủ quà đạt doanh thu ≥ N🪙 (đồ nặng đè đồ dễ vỡ), #3 combo nguyên liệu kiểu Dave the Diver.</p>
+      <span class="cta" style="color:#f4b400">Chơi Prototype 12 →</span>
+    </a>
+  </div>
+</body>
+</html>

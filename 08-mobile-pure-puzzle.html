@@ -1,0 +1,1406 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Checkout Puzzle — Pocket Pure Puzzle</title>
+  <style>
+    :root {
+      --bg: #2b2118;
+      --phone: #fffaf0;
+      --counter: #f3e5d0;
+      --card: #ffffff;
+      --border: #e2cfb6;
+      --ink: #3b2a1e;
+      --muted: #856d57;
+      --accent: #0ea5e9;
+      --accent-dark: #0284c7;
+      --good: #16a34a;
+      --warn: #ea580c;
+      --bad: #dc2626;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; background: radial-gradient(circle at top, #433223, #1e1610);
+      color: var(--ink); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .phone {
+      width: 100%; max-width: 420px; height: 100dvh; max-height: 860px;
+      background: linear-gradient(180deg, #fffdf7 0%, #f9efe1 60%, #eedbc3 100%);
+      border: 3px solid #d6bea0;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 10px 12px 12px; position: relative; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.55);
+    }
+    @media (min-width: 460px) { .phone { border-radius: 30px; height: 94dvh; } }
+
+    /* Top Cozy Header */
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pill-btn {
+      background: var(--card); border: 2px solid var(--border); color: var(--ink);
+      border-radius: 10px; padding: 5px 10px; font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; text-decoration: none; box-shadow: 0 2px 0 var(--border);
+      transition: transform .08s;
+    }
+    .pill-btn:active { transform: translateY(2px); box-shadow: none; }
+    .lvl-badge {
+      font-size: 0.82rem; font-weight: 900; background: #fef3c7; color: #92400e;
+      padding: 5px 12px; border-radius: 999px; border: 2px solid #fcd34d;
+      box-shadow: 0 2px 0 #f59e0b;
+    }
+
+    .hud-card {
+      margin-top: 7px; background: var(--card); border: 2px solid var(--border);
+      border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px;
+      box-shadow: 0 3px 0 rgba(180,145,105,0.22);
+    }
+    .prog-row { display: flex; justify-content: space-between; font-size: 0.8rem; align-items: center; }
+    .target-num { color: var(--good); font-weight: 900; font-size: 0.92rem; }
+    .bar-bg {
+      height: 11px; background: #ede3d4; border-radius: 999px; overflow: hidden;
+      border: 1px solid #d6c3aa; position: relative;
+    }
+    .bar-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, #22c55e, #10b981);
+      border-radius: 999px; transition: width .28s cubic-bezier(.34,1.56,.64,1);
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.4);
+    }
+    .lvl-rule {
+      font-size: 0.71rem; font-weight: 700; color: #5b21b6; background: #f3e8ff;
+      border: 1.5px solid #d8b4fe; border-radius: 8px; padding: 4px 8px; text-align: center;
+    }
+    .voucher-strip {
+      display: flex; gap: 5px; flex-wrap: wrap; align-items: center;
+    }
+    .v-chip {
+      font-size: 0.65rem; font-weight: 800; color: #92400e; background: #fef3c7;
+      border: 1.5px solid #fcd34d; border-radius: 999px; padding: 2px 8px;
+    }
+
+    /* Middle Stage */
+    .stage-area {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; min-height: 0; position: relative; padding: 4px 0;
+    }
+    .laser-head {
+      width: 100%; max-width: 336px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .laser-tag {
+      font-size: 0.67rem; font-weight: 800; color: var(--bad);
+      display: flex; align-items: center; gap: 4px;
+    }
+    .led-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--bad);
+      box-shadow: 0 0 6px var(--bad);
+    }
+    .density-pill {
+      font-size: 0.72rem; font-weight: 900; padding: 3px 10px; border-radius: 999px;
+      background: var(--card); border: 2px solid var(--border);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.06);
+    }
+    .laser-bar {
+      width: 100%; max-width: 336px; height: 6px; background: #e7d7c1;
+      border-radius: 999px; overflow: hidden; border: 1px solid #cbb498;
+    }
+    .laser-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #f97316, #dc2626); transition: width .06s linear; }
+
+    canvas {
+      border-radius: 16px; border: 2px solid #d6bea0;
+      touch-action: none; display: block; max-height: 100%; max-width: 100%;
+      box-shadow: 0 8px 20px rgba(80,55,30,0.14);
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px) rotate(-0.8deg); }
+      50% { transform: translateX(6px) rotate(0.8deg); }
+      75% { transform: translateX(-4px); }
+    }
+    canvas.shaking { animation: shakeAnim 0.28s ease; }
+
+    .toast {
+      position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+      background: #1e293b; border: 3px solid #4ade80; color: #ffffff;
+      padding: 11px 16px; border-radius: 14px; font-weight: 800; text-align: center;
+      pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; z-index: 15;
+      font-size: 0.85rem; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    /* Bottom Checkout Conveyor Dock */
+    .thumb-dock {
+      background: #334155; border: 2px solid #1e293b; border-radius: 18px;
+      padding: 9px; display: flex; flex-direction: column; gap: 7px; touch-action: none;
+      box-shadow: 0 4px 0 #1e293b;
+    }
+    .belt-grid {
+      display: grid; grid-template-columns: 0.88fr 1.25fr 1fr; gap: 7px; align-items: stretch;
+      background: repeating-linear-gradient(135deg, #1e293b 0 10px, #263348 10px 20px);
+      padding: 6px; border-radius: 12px; border: 1px solid #475569;
+    }
+    .hold-box, .cur-box, .next-box {
+      background: #fffdf7; border: 2px solid #cbd5e1; border-radius: 11px;
+      padding: 5px 6px; display: flex; flex-direction: column; justify-content: center;
+      color: var(--ink);
+    }
+    .hold-box {
+      align-items: center; cursor: pointer; text-align: center; gap: 2px;
+      border-style: dashed; border-color: #94a3b8; background: #f8fafc;
+    }
+    .hold-box.used { opacity: 0.55; cursor: not-allowed; }
+    .cur-box {
+      border: 2.5px solid #0ea5e9; align-items: center; text-align: center; gap: 2px;
+      cursor: pointer; box-shadow: 0 3px 0 #0284c7;
+    }
+    .next-box { gap: 3px; background: #f1f5f9; }
+    .next-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; font-weight: 700; color: #475569; }
+    .item-thumb { display: block; margin: 1px auto; }
+
+    .dock-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .dock-btn {
+      padding: 9px 6px; border-radius: 11px; border: 2px solid #cbd5e1;
+      background: #ffffff; color: var(--ink); font-size: 0.76rem; font-weight: 800;
+      cursor: pointer; box-shadow: 0 3px 0 #94a3b8; transition: transform .08s;
+    }
+    .dock-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 1px 0 #94a3b8; }
+    .dock-btn.sweet {
+      background: linear-gradient(180deg, #4ade80, #22c55e);
+      border-color: #15803d; color: #052e16; box-shadow: 0 3px 0 #15803d;
+    }
+    .dock-btn:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+    .hint-line { font-size: 0.65rem; color: #cbd5e1; text-align: center; font-weight: 600; }
+
+    /* Modal */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(25, 18, 12, 0.75); backdrop-filter: blur(3px);
+      display: none; align-items: center; justify-content: center; z-index: 40; padding: 18px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--card); border: 3px solid var(--border); border-radius: 20px;
+      padding: 20px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    .btn-primary {
+      background: linear-gradient(180deg, #38bdf8, #0ea5e9); color: #ffffff;
+      border: 2px solid #0284c7; border-radius: 12px; padding: 12px;
+      font-weight: 900; font-size: 0.95rem; cursor: pointer; box-shadow: 0 4px 0 #0369a1;
+    }
+    .btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #0369a1; }
+    .pick-receipt {
+      background: #fef3c7; border: 1.5px dashed #d97706; border-radius: 10px;
+      padding: 6px 10px; font-size: 0.78rem; font-weight: 800; color: #78350f;
+    }
+    .pick-grid { display: flex; flex-direction: column; gap: 8px; text-align: left; }
+    .v-pick-card {
+      width: 100%; background: #fffdf7; border: 2px solid #d6bea0; border-radius: 13px;
+      padding: 10px 12px; display: flex; align-items: center; gap: 10px; cursor: pointer;
+      box-shadow: 0 3px 0 #cbb498; transition: transform .08s, border-color .12s; text-align: left;
+    }
+    .v-pick-card:hover { border-color: #f59e0b; background: #fffbeb; }
+    .v-pick-card:active { transform: translateY(2px); box-shadow: 0 1px 0 #cbb498; }
+    .v-pick-ico {
+      width: 38px; height: 38px; border-radius: 10px; background: #fef3c7;
+      border: 1.5px solid #fcd34d; display: flex; align-items: center; justify-content: center;
+      font-size: 1.25rem; flex-shrink: 0;
+    }
+    .v-pick-title { font-size: 0.86rem; font-weight: 900; color: var(--ink); }
+    .v-pick-desc { font-size: 0.73rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div>
+      <div class="top-bar">
+        <a class="pill-btn" href="./index.html">← Menu</a>
+        <span class="lvl-badge" id="lvlBadge">Lv. 1 / 5</span>
+        <div style="display:flex;gap:6px">
+          <button class="pill-btn" onclick="toggleRules()">Luật</button>
+          <button class="pill-btn" onclick="resetLevel()">↺</button>
+        </div>
+      </div>
+
+      <div class="hud-card">
+        <div class="prog-row">
+          <span>Mục tiêu: <span class="target-num" id="moneyTxt">0đ / 95đ</span></span>
+          <span>Giỏ: <b id="basketTxt">1/2</b> · Tạm tính: <b id="curValTxt" style="color:var(--accent-dark)">0đ</b></span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+        <div class="lvl-rule" id="lvlRule"></div>
+        <div class="voucher-strip" id="voucherStrip" style="display:none"></div>
+      </div>
+    </div>
+
+    <div class="stage-area">
+      <div class="laser-head">
+        <span class="laser-tag"><span class="led-dot" id="ledDot"></span>CẢM BIẾN TRÀN (1.5s)</span>
+        <span class="density-pill" id="densityPill">Khít 0% (×0.7)</span>
+      </div>
+      <div class="laser-bar"><div class="laser-fill" id="laserFill"></div></div>
+      <canvas id="cv" width="336" height="352"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="thumb-dock">
+      <div class="belt-grid">
+        <div class="hold-box" id="holdBox" onclick="swapHold()"></div>
+        <div class="cur-box" id="curBox" onclick="rotateAim()"></div>
+        <div class="next-box" id="nextBox"></div>
+      </div>
+      <div class="dock-actions">
+        <button class="dock-btn" id="rotBtn" onclick="rotateAim()">↻ Xoay 90°</button>
+        <button class="dock-btn" id="shakeBtn" onclick="shakeBasket()">🫨 Lắc (1)</button>
+        <button class="dock-btn" id="cashBtn" onclick="manualCashOut()">✅ Chốt</button>
+      </div>
+      <div class="hint-line">Giữ & trượt trên giỏ để ngắm → Nhả tay thả rơi · Chạm HOLD để giữ món!</div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="modalTitle"></h2>
+        <p id="modalBody" style="color:var(--muted);font-size:0.86rem;line-height:1.55"></p>
+        <button class="btn-primary" id="modalBtn"></button>
+      </div>
+    </div>
+
+    <div class="overlay" id="pickOverlay">
+      <div class="modal" style="gap:10px;padding:16px">
+        <div style="font-size:0.72rem;font-weight:900;color:#d97706;letter-spacing:0.04em">GIỮA GIỎ · CHỌN NHANH</div>
+        <h2 style="font-size:1.15rem">🎟️ Chọn 1 trong 3 Voucher</h2>
+        <div class="pick-receipt" id="pickReceipt"></div>
+        <div class="pick-grid" id="pickGrid"></div>
+      </div>
+    </div>
+  </div>
+
+<script src="./matter.min.js"></script>
+<script>
+const W = 336, H = 352;
+const WALL_L = 22, WALL_R = 314, FLOOR_Y = 336, LASER_Y = 96, SWEET_Y = 138;
+const BASKET_AREA = (WALL_R - WALL_L) * (FLOOR_Y - LASER_Y);
+
+const ITEMS = {
+  box:    { id: 'box', name: 'Ngũ Cốc', emoji: '📦', price: 22, color: '#f59e0b', shape: 'box', w: 56, h: 40, heavy: true, mass: 3.0 },
+  milk:   { id: 'milk', name: 'Sữa Tươi', emoji: '🥛', price: 18, color: '#e2e8f0', shape: 'box', w: 30, h: 62, heavy: true, mass: 2.2 },
+  bread:  { id: 'bread', name: 'Bánh Mì', emoji: '🍞', price: 14, color: '#fb923c', shape: 'box', w: 58, h: 27, tag: 'bread', squashable: true, mass: 1.3 },
+  egg:    { id: 'egg', name: 'Vỉ Trứng', emoji: '🥚', price: 24, color: '#fde68a', shape: 'box', w: 52, h: 25, fragile: true, mass: 1.0 },
+  soup:   { id: 'soup', name: 'Nồi Súp', emoji: '🍲', price: 18, color: '#ef4444', shape: 'box', w: 44, h: 36, temp: 'hot', mass: 1.8 },
+  melon:  { id: 'melon', name: 'Dưa Hấu', emoji: '🍈', price: 24, color: '#22c55e', shape: 'circle', r: 27, heavy: true, mass: 3.2 },
+  cheese: { id: 'cheese', name: 'Phô Mai', emoji: '🧀', price: 12, color: '#facc15', shape: 'circle', r: 19, tag: 'cheese', mass: 1.2 },
+  orange: { id: 'orange', name: 'Cam Tươi', emoji: '🍊', price: 10, color: '#f97316', shape: 'circle', r: 15, mass: 0.9 },
+  ice:    { id: 'ice', name: 'Đá Lạnh', emoji: '🧊', price: 10, color: '#38bdf8', shape: 'circle', r: 18, temp: 'cold', melting: true, mass: 0.9 },
+  tag2x:  { id: 'tag2x', name: 'Tem ×2', emoji: '🏷️', price: 0, color: '#a855f7', shape: 'box', w: 34, h: 20, scannerTag: true, mass: 0.7 }
+};
+
+const VOUCHERS = [
+  { id: 'egg_foam', icon: '🫧', name: 'Lót Xốp Êm', desc: 'Vỉ Trứng không bao giờ bị đè vỡ bởi đồ nặng.' },
+  { id: 'hot_bakery', icon: '🥖', name: 'Lò Nóng Combo', desc: 'Cặp Bánh Mì + Phô Mai thưởng +30đ thay vì +15đ.' },
+  { id: 'wall_hug', icon: '🧲', name: 'Sát Thành Giỏ', desc: 'Mỗi món chạm thành trái hoặc phải giỏ được +5đ.' },
+  { id: 'tidy_pro', icon: '📐', name: 'Xếp Chuẩn Khít', desc: 'Ngưỡng Độ Khít ×1.5 giảm từ 72% xuống ≥62%.' },
+  { id: 'thermal_shock', icon: '⚡', name: 'Sốc Nhiệt ×1.5', desc: '🍲 Nồi Súp chạm 🧊 Đá Lạnh nhân ×1.5 cả giỏ (bỏ phạt).' },
+  { id: 'golden_timer', icon: '🎯', name: 'Bấm Giờ Vàng', desc: 'Chốt vùng xanh Sweet Spot thưởng +45đ thay vì +25đ.' },
+  { id: 'freezer', icon: '❄️', name: 'Tủ Đông', desc: '🧊 Đá Lạnh giữ nguyên kích thước, không bị tan.' },
+  { id: 'god_hand', icon: '👐', name: 'Bàn Tay Vàng', desc: 'Cộng ngay +2 lượt 🫨 Lắc giỏ cho giỏ tiếp theo.' }
+];
+
+const LEVELS = [
+  {
+    name: 'Lv.1 · Nền Phẳng & Hold',
+    target: 95,
+    baskets: 2,
+    shakes: 1,
+    ruleText: 'Dùng HOLD giữ 🧀 hoặc 🍞 để ghép cặp (+15đ) & chốt Sweet Spot (+25đ)!',
+    modifier: null,
+    obstacles: [],
+    queue: ['cheese','box','bread','milk','orange','box','bread','cheese','milk','orange','box','cheese']
+  },
+  {
+    name: 'Lv.2 · Bảo Vệ Vỉ Trứng',
+    target: 125,
+    baskets: 2,
+    shakes: 1,
+    ruleText: '🥚 Trứng ra ngay đầu! Hãy HOLD Trứng và xếp nền Hộp/Sữa bên dưới trước.',
+    modifier: null,
+    obstacles: [],
+    queue: ['egg','box','milk','bread','cheese','orange','egg','box','milk','orange','cheese','bread']
+  },
+  {
+    name: 'Lv.3 · Cọc Giữa & Bánh Xẹp',
+    target: 135,
+    baskets: 2,
+    shakes: 2,
+    ruleText: 'Cọc gỗ chia đôi giỏ! Ép xẹp 🍞 Bánh hoặc chờ 🧊 Đá tan để né tia laser.',
+    modifier: null,
+    obstacles: [{ x: 168, y: 262, hw: 10, hh: 74 }],
+    queue: ['bread','box','ice','orange','milk','cheese','bread','melon','orange','box','ice','cheese']
+  },
+  {
+    name: 'Lv.4 · Tem ×2 Tia Quét',
+    target: 165,
+    baskets: 2,
+    shakes: 1,
+    ruleText: '🏷️ Tem ×2: Món nằm NGAY PHÍA TRÊN Tem khi tia quét đi qua sẽ nhân ×2 giá!',
+    modifier: null,
+    obstacles: [],
+    queue: ['box','tag2x','melon','orange','milk','egg','tag2x','egg','bread','cheese','box','orange']
+  },
+  {
+    name: 'Lv.5 · Luật Màn: Sốc Nhiệt ×1.5',
+    target: 205,
+    baskets: 2,
+    shakes: 2,
+    ruleText: 'Luật Cố Định: 🍲 Nồi Súp chạm 🧊 Đá Lạnh sẽ nhân ×1.5 toàn giỏ!',
+    modifier: 'thermal_shock',
+    obstacles: [{ x: 168, y: 288, hw: 10, hh: 48 }],
+    queue: ['soup','ice','box','bread','cheese','milk','soup','ice','melon','orange','egg','box']
+  }
+];
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let state = {};
+let aiming = false;
+let toastTimer = null;
+let animTime = 0;
+
+function cloneItem(id) {
+  return { ...(ITEMS[id] || ITEMS.orange) };
+}
+
+function setupPhysicsWorld(lvl) {
+  const { Engine, Bodies, Composite, Events } = Matter;
+  const engine = Engine.create({
+    gravity: { x: 0, y: 1.45 },
+    positionIterations: 8,
+    velocityIterations: 6
+  });
+  const wallOpts = { isStatic: true, friction: 0.35, restitution: 0.06 };
+  const floor = Bodies.rectangle(W / 2, FLOOR_Y + 30, W + 60, 60, { isStatic: true, friction: 0.78, restitution: 0.04 });
+  const leftW = Bodies.rectangle(WALL_L - 30, H / 2, 60, H + 260, wallOpts);
+  const rightW = Bodies.rectangle(WALL_R + 30, H / 2, 60, H + 260, wallOpts);
+  const obsBodies = lvl.obstacles.map(o =>
+    Bodies.rectangle(o.x, o.y, o.hw * 2, o.hh * 2, { isStatic: true, friction: 0.55, restitution: 0.05, chamfer: { radius: 4 } })
+  );
+  Composite.add(engine.world, [floor, leftW, rightW, ...obsBodies]);
+
+  Events.on(engine, 'collisionStart', ev => {
+    for (const pair of ev.pairs) {
+      for (const mb of [pair.bodyA, pair.bodyB]) {
+        const item = mb._itemRef;
+        if (item && mb.speed > 2.2) {
+          item.sx = 1.12; item.sy = 0.88;
+          if (mb.bounds.max.y >= FLOOR_Y - 3) spawnDust(item.x, FLOOR_Y - 2, '#d6bea0', 3);
+        }
+      }
+    }
+  });
+  return engine;
+}
+
+function initLevel(idx) {
+  const lvl = LEVELS[idx];
+  state = {
+    levelIdx: idx,
+    banked: 0,
+    basketNum: 1,
+    shakes: lvl.shakes,
+    queue: lvl.queue.map(cloneItem),
+    qPos: 0,
+    hold: null,
+    holdUsedThisTurn: false,
+    engine: setupPhysicsWorld(lvl),
+    bodies: [],
+    popups: [],
+    particles: [],
+    nextUid: 1,
+    aimX: W / 2,
+    aimRotated: false,
+    dropCooldown: 0,
+    laserTimer: 0,
+    scanning: null,
+    pickingVoucher: false,
+    voucherChoices: [],
+    vouchers: [],
+    ended: false
+  };
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('pickOverlay').classList.remove('show');
+  renderUI();
+}
+
+function hasV(id) {
+  return Array.isArray(state.vouchers) && state.vouchers.includes(id);
+}
+
+function drawVoucherChoices() {
+  const lvl = LEVELS[state.levelIdx];
+  const pool = VOUCHERS.filter(v =>
+    !hasV(v.id) && !(v.id === 'thermal_shock' && lvl.modifier === 'thermal_shock')
+  );
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  return pool.slice(0, 3);
+}
+
+function resetLevel() { initLevel(state.levelIdx); }
+
+function canRotateItem(proto) {
+  return proto && proto.shape === 'box' && Math.abs(proto.w - proto.h) > 2;
+}
+
+function rotateAim() {
+  if (!canRotateItem(currentItem())) return;
+  state.aimRotated = !state.aimRotated;
+}
+
+function currentItem() {
+  return state.queue[state.qPos % state.queue.length];
+}
+
+function swapHold() {
+  if (state.ended || state.scanning || state.pickingVoucher || state.holdUsedThisTurn) return;
+  const cur = currentItem();
+  if (state.hold === null) {
+    state.hold = cur;
+    state.qPos++;
+  } else {
+    state.queue[state.qPos % state.queue.length] = state.hold;
+    state.hold = cur;
+  }
+  state.holdUsedThisTurn = true;
+  state.aimRotated = false;
+  renderUI();
+}
+
+function shakeBasket() {
+  if (state.shakes <= 0 || state.scanning || state.pickingVoucher || state.ended || state.bodies.length === 0) return;
+  state.shakes--;
+  for (const b of state.bodies) {
+    Matter.Body.setVelocity(b.body, {
+      x: b.body.velocity.x + (Math.random() - 0.5) * 3.8,
+      y: b.body.velocity.y - (2.1 + Math.random() * 1.4)
+    });
+    Matter.Body.setAngularVelocity(b.body, (Math.random() - 0.5) * 0.14);
+  }
+  state.laserTimer = Math.max(0, state.laserTimer - 0.6);
+  cv.classList.remove('shaking');
+  void cv.offsetWidth;
+  cv.classList.add('shaking');
+  renderUI();
+}
+
+function activeDims(proto, rotated) {
+  if (proto.shape === 'circle') return { shape: 'circle', r: proto.r };
+  return rotated ? { shape: 'box', hw: proto.h / 2, hh: proto.w / 2 } : { shape: 'box', hw: proto.w / 2, hh: proto.h / 2 };
+}
+
+function clampedDropX(d) {
+  const halfSpan = d.shape === 'circle' ? d.r : d.hw;
+  return Math.max(WALL_L + halfSpan + 2, Math.min(WALL_R - halfSpan - 2, state.aimX));
+}
+
+function estimateLandingY(gx, d, lvl) {
+  const halfSpan = d.shape === 'circle' ? d.r : d.hw;
+  const L = gx - halfSpan + 1, R = gx + halfSpan - 1;
+  let landY = FLOOR_Y;
+  for (const obs of lvl.obstacles) {
+    if (obs.x + obs.hw > L && obs.x - obs.hw < R) landY = Math.min(landY, obs.y - obs.hh);
+  }
+  for (const b of state.bodies) {
+    const bnd = bodyBounds(b);
+    if (bnd.r > L && bnd.l < R) landY = Math.min(landY, bnd.t);
+  }
+  return Math.max(46, landY);
+}
+
+function dropItem() {
+  if (state.ended || state.scanning || state.pickingVoucher || state.dropCooldown > 0) return;
+  const proto = currentItem();
+  const d = activeDims(proto, state.aimRotated);
+  const x = clampedDropX(d);
+  const { Bodies, Composite } = Matter;
+  const angle = state.aimRotated ? Math.PI / 2 : 0;
+
+  const mb = proto.shape === 'circle'
+    ? Bodies.circle(x, 42, proto.r, {
+        density: 0.001 * proto.mass,
+        friction: 0.35,
+        frictionAir: 0.012,
+        restitution: 0.15
+      })
+    : Bodies.rectangle(x, 42, proto.w, proto.h, {
+        angle,
+        density: 0.001 * proto.mass,
+        friction: 0.45,
+        frictionAir: 0.015,
+        restitution: 0.04,
+        chamfer: { radius: Math.min(6, Math.min(proto.w, proto.h) * 0.22) }
+      });
+
+  const item = {
+    uid: state.nextUid++,
+    proto,
+    shape: proto.shape,
+    r: proto.r || 0,
+    hw: (proto.w || 0) / 2,
+    hh: (proto.h || 0) / 2,
+    squashScale: 1,
+    body: mb,
+    x,
+    y: 42,
+    angle,
+    age: 0,
+    sx: 1,
+    sy: 1,
+    squashed: false,
+    crushed: false,
+    doubledByTag: false
+  };
+  mb._itemRef = item;
+  state.bodies.push(item);
+  Composite.add(state.engine.world, mb);
+  state.qPos++;
+  state.holdUsedThisTurn = false;
+  state.dropCooldown = 0.42;
+  state.aimRotated = false;
+  renderUI();
+}
+
+function bodyBounds(b) {
+  if (b.body && b.body.bounds) {
+    const bd = b.body.bounds;
+    return { l: bd.min.x, r: bd.max.x, t: bd.min.y, b: bd.max.y };
+  }
+  if (b.shape === 'circle') return { l: b.x - b.r, r: b.x + b.r, t: b.y - b.r, b: b.y + b.r };
+  return { l: b.x - b.hw, r: b.x + b.hw, t: b.y - b.hh, b: b.y + b.hh };
+}
+
+function pointSegDistSq(px, py, ax, ay, bx, by) {
+  const vx = bx - ax, vy = by - ay;
+  const lenSq = vx * vx + vy * vy;
+  const t = lenSq > 0 ? Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / lenSq)) : 0;
+  const dx = px - (ax + t * vx), dy = py - (ay + t * vy);
+  return dx * dx + dy * dy;
+}
+
+function polyMinDistSq(vertsA, vertsB) {
+  let minD = Infinity;
+  for (let pass = 0; pass < 2; pass++) {
+    const pts = pass === 0 ? vertsA : vertsB;
+    const edgeVerts = pass === 0 ? vertsB : vertsA;
+    for (const p of pts) {
+      for (let i = 0; i < edgeVerts.length; i++) {
+        const a = edgeVerts[i], b = edgeVerts[(i + 1) % edgeVerts.length];
+        minD = Math.min(minD, pointSegDistSq(p.x, p.y, a.x, a.y, b.x, b.y));
+      }
+    }
+  }
+  return minD;
+}
+
+function bodiesTouch(A, B, pad = 3) {
+  const ba = bodyBounds(A), bb = bodyBounds(B);
+  if (ba.r + pad < bb.l || ba.l - pad > bb.r || ba.b + pad < bb.t || ba.t - pad > bb.b) return false;
+  if (A.shape === 'circle' && B.shape === 'circle') {
+    return Math.hypot(B.x - A.x, B.y - A.y) <= A.r + B.r + pad;
+  }
+  if (A.body && B.body) {
+    if (Matter.Collision.collides(A.body, B.body) !== null) return true;
+    if (A.shape === 'circle' || B.shape === 'circle') {
+      const c = A.shape === 'circle' ? A : B, box = A.shape === 'box' ? A : B;
+      const verts = box.body.vertices;
+      for (let i = 0; i < verts.length; i++) {
+        const v1 = verts[i], v2 = verts[(i + 1) % verts.length];
+        if (pointSegDistSq(c.x, c.y, v1.x, v1.y, v2.x, v2.y) <= (c.r + pad) * (c.r + pad)) return true;
+      }
+      return false;
+    }
+    return polyMinDistSq(A.body.vertices, B.body.vertices) <= pad * pad;
+  }
+  return true;
+}
+
+function evaluateBasket(mode = 'preview') {
+  const lvl = LEVELS[state.levelIdx];
+  const crushed = new Set();
+  const touchPairs = [];
+  const comboLinks = [];
+
+  for (let i = 0; i < state.bodies.length; i++) {
+    const A = state.bodies[i];
+    for (let j = i + 1; j < state.bodies.length; j++) {
+      const B = state.bodies[j];
+      if (!bodiesTouch(A, B, 3)) continue;
+      touchPairs.push([A, B]);
+      const ba = bodyBounds(A), bb = bodyBounds(B);
+      if (!hasV('egg_foam')) {
+        if (A.proto.fragile && B.proto.heavy && B.y < A.y - 4 && ba.r > bb.l + 4 && ba.l < bb.r - 4) crushed.add(A.uid);
+        if (B.proto.fragile && A.proto.heavy && A.y < B.y - 4 && bb.r > ba.l + 4 && bb.l < ba.r - 4) crushed.add(B.uid);
+      }
+    }
+  }
+
+  const sortedAsc = [...state.bodies].sort((a, b) => b.y - a.y);
+  const doubledUids = new Set();
+  for (let i = 0; i < sortedAsc.length; i++) {
+    if (sortedAsc[i].proto.scannerTag) {
+      for (let j = i + 1; j < sortedAsc.length; j++) {
+        if (!sortedAsc[j].proto.scannerTag) {
+          doubledUids.add(sortedAsc[j].uid);
+          break;
+        }
+      }
+    }
+  }
+
+  let baseSum = 0, plusSum = 0, areaSum = 0, minTopY = FLOOR_Y;
+  const itemValues = new Map();
+
+  for (const b of state.bodies) {
+    b.crushed = crushed.has(b.uid);
+    b.doubledByTag = doubledUids.has(b.uid);
+    let val = b.crushed ? 0 : b.proto.price;
+    if (b.squashed && !b.crushed) val = Math.max(4, val - 3);
+    if (b.doubledByTag && !b.crushed) val *= 2;
+    const bnd = bodyBounds(b);
+    if (hasV('wall_hug') && !b.crushed && (bnd.l <= WALL_L + 3 || bnd.r >= WALL_R - 3)) val += 5;
+    itemValues.set(b.uid, val);
+    baseSum += val;
+
+    if (b.age > 0.45) minTopY = Math.min(minTopY, bnd.t);
+    const clampedTop = Math.max(LASER_Y, bnd.t);
+    if (bnd.b > LASER_Y) {
+      const visRatio = Math.min(1, (bnd.b - clampedTop) / Math.max(1, bnd.b - bnd.t));
+      const fullArea = b.shape === 'circle'
+        ? Math.PI * b.r * b.r
+        : (2 * b.hw) * (2 * b.hh * (b.squashScale || 1));
+      areaSum += fullArea * visRatio;
+    }
+  }
+
+  let hotColdPairs = 0;
+  const hasThermal = lvl.modifier === 'thermal_shock' || hasV('thermal_shock');
+  const bcBonus = hasV('hot_bakery') ? 30 : 15;
+  for (const [A, B] of touchPairs) {
+    const a = A.proto, b = B.proto;
+    if ((a.tag === 'bread' && b.tag === 'cheese') || (a.tag === 'cheese' && b.tag === 'bread')) {
+      plusSum += bcBonus;
+      comboLinks.push({ x: (A.x + B.x) / 2, y: (A.y + B.y) / 2, text: `+${bcBonus}đ`, color: '#16a34a' });
+    }
+    if ((a.temp === 'hot' && b.temp === 'cold') || (a.temp === 'cold' && b.temp === 'hot')) {
+      hotColdPairs++;
+      comboLinks.push({
+        x: (A.x + B.x) / 2,
+        y: (A.y + B.y) / 2,
+        text: hasThermal ? '×1.5!' : '-10đ',
+        color: hasThermal ? '#7c3aed' : '#dc2626'
+      });
+    }
+  }
+
+  if (hotColdPairs > 0 && !hasThermal) plusSum -= hotColdPairs * 10;
+
+  const obsArea = lvl.obstacles.reduce((acc, o) => acc + (o.hw * 2) * (o.hh * 2), 0);
+  const density = Math.min(1, areaSum / Math.max(1000, BASKET_AREA - obsArea));
+  const densityPct = Math.round(density * 100);
+  const denseThreshold = hasV('tidy_pro') ? 62 : 72;
+  const densityMult = densityPct >= denseThreshold ? 1.5 : (densityPct >= 50 ? 1.0 : 0.7);
+
+  let modMult = 1.0;
+  if (hasThermal && hotColdPairs > 0) modMult = 1.5;
+
+  const inSweetSpot = state.bodies.length > 0 && minTopY >= LASER_Y && minTopY <= SWEET_Y;
+  const sweetBonusVal = hasV('golden_timer') ? 45 : 25;
+  const sweetFlat = mode === 'sweet' ? sweetBonusVal : 0;
+  const total = Math.round(Math.max(0, baseSum + plusSum) * densityMult * modMult) + sweetFlat;
+
+  return { baseSum, plusSum, densityPct, densityMult, modMult, inSweetSpot, sweetFlat, sweetBonusVal, total, itemValues, comboLinks };
+}
+
+function spawnDust(x, y, color = '#e2cfb6', count = 5) {
+  for (let i = 0; i < count; i++) {
+    state.particles.push({
+      x: x + (Math.random() - 0.5) * 20,
+      y,
+      vx: (Math.random() - 0.5) * 70,
+      vy: -20 - Math.random() * 45,
+      r: 2 + Math.random() * 2.5,
+      color,
+      life: 0.45 + Math.random() * 0.25
+    });
+  }
+}
+
+function stepPhysics(dt) {
+  if (state.ended || state.pickingVoucher) return;
+  if (state.scanning) { stepScanner(dt); return; }
+  if (state.dropCooldown > 0) state.dropCooldown = Math.max(0, state.dropCooldown - dt);
+
+  const sub = 2;
+  const stepMs = (Math.min(0.033, dt) * 1000) / sub;
+  for (let i = 0; i < sub; i++) Matter.Engine.update(state.engine, stepMs);
+
+  for (const b of state.bodies) {
+    b.age += dt;
+    b.x = b.body.position.x;
+    b.y = b.body.position.y;
+    b.angle = b.body.angle;
+    b.sx += (1 - b.sx) * Math.min(1, dt * 14);
+    b.sy += (1 - b.sy) * Math.min(1, dt * 14);
+
+    if (b.proto.melting && !hasV('freezer') && b.age > 2.0 && b.r > 9) {
+      const nextR = Math.max(9, b.r - dt * 2.5);
+      const ratio = nextR / b.r;
+      Matter.Body.scale(b.body, ratio, ratio);
+      b.r = nextR;
+      if (Math.random() < dt * 3) spawnDust(b.x, b.y + b.r, '#7dd3fc', 1);
+    }
+    if (b.proto.temp === 'hot' && Math.random() < dt * 4) {
+      const bnd = bodyBounds(b);
+      state.particles.push({
+        x: b.x + (Math.random() - 0.5) * 20,
+        y: bnd.t - 2,
+        vx: (Math.random() - 0.5) * 14,
+        vy: -26 - Math.random() * 18,
+        r: 3.5,
+        color: 'rgba(255,255,255,0.65)',
+        life: 0.7
+      });
+    }
+  }
+
+  for (const b of state.bodies) {
+    if (b.proto.squashable && !b.squashed) {
+      for (const other of state.bodies) {
+        if (other.uid !== b.uid && other.proto.heavy && other.y < b.y - 6 && bodiesTouch(b, other, 2)) {
+          b.squashed = true;
+          b.squashScale = 0.62;
+          const prevAngle = b.body.angle;
+          Matter.Body.setAngle(b.body, 0);
+          Matter.Body.scale(b.body, 1, 0.62);
+          Matter.Body.setAngle(b.body, prevAngle);
+          b.sx = 1.18; b.sy = 0.72;
+          state.popups.push({ x: b.x, y: b.y - 10, text: 'Xẹp!', color: '#ea580c', life: 1.0 });
+          break;
+        }
+      }
+    }
+  }
+
+  const breaching = state.bodies.some(b => b.age > 0.6 && bodyBounds(b).t <= LASER_Y);
+  if (breaching) state.laserTimer += dt;
+  else state.laserTimer = Math.max(0, state.laserTimer - dt * 2);
+
+  document.getElementById('laserFill').style.width = `${Math.min(100, (state.laserTimer / 1.5) * 100)}%`;
+  if (state.laserTimer >= 1.5) startScanCashOut('laser');
+}
+
+function manualCashOut() {
+  if (state.ended || state.scanning || state.pickingVoucher || state.bodies.length === 0) return;
+  if (!evaluateBasket('preview').inSweetSpot) return;
+  startScanCashOut('sweet');
+}
+
+function startScanCashOut(mode) {
+  const ev = evaluateBasket(mode);
+  state.scanning = { y: FLOOR_Y, scannedUids: new Set(), mode, ev, finishDelay: 0 };
+}
+
+function stepScanner(dt) {
+  const sc = state.scanning;
+  if (sc.y > LASER_Y - 12) {
+    sc.y -= dt * 320;
+    for (const b of state.bodies) {
+      if (!sc.scannedUids.has(b.uid) && b.y >= sc.y) {
+        sc.scannedUids.add(b.uid);
+        b.sx = 1.15; b.sy = 1.15;
+        spawnDust(b.x, b.y, '#4ade80', 5);
+        const val = sc.ev.itemValues.get(b.uid) || 0;
+        const txt = b.proto.scannerTag ? '🏷️ ×2 Next!' : (b.crushed ? '💥 0đ' : (b.doubledByTag ? `+${val}đ (×2!)` : `+${val}đ`));
+        state.popups.push({
+          x: b.x, y: b.y - 12, text: txt,
+          color: b.crushed ? '#dc2626' : (b.doubledByTag || b.proto.scannerTag ? '#7c3aed' : '#16a34a'),
+          life: 1.0
+        });
+      }
+    }
+  } else {
+    sc.finishDelay += dt;
+    if (sc.finishDelay >= 0.4) finishCashOut();
+  }
+}
+
+function finishCashOut() {
+  const sc = state.scanning, ev = sc.ev;
+  state.banked += ev.total;
+  state.scanning = null;
+
+  const lvl = LEVELS[state.levelIdx];
+  const extra = [
+    `Khít ${ev.densityPct}% (×${ev.densityMult})`,
+    ev.modMult > 1 ? `Sốc nhiệt ×${ev.modMult}` : '',
+    sc.mode === 'sweet' ? `Sweet +${ev.sweetFlat}đ` : ''
+  ].filter(Boolean).join(' · ');
+
+  if (state.banked >= lvl.target) {
+    showToast(`🧾 Giỏ #${state.basketNum}: +${ev.total}đ\n${extra}`);
+    showEnd(true);
+    return;
+  }
+  if (state.basketNum >= lvl.baskets) {
+    showToast(`🧾 Giỏ #${state.basketNum}: +${ev.total}đ\n${extra}`);
+    showEnd(false);
+    return;
+  }
+
+  openVoucherPick(ev, extra);
+}
+
+function openVoucherPick(ev, extraSummary) {
+  const lvl = LEVELS[state.levelIdx];
+  state.pickingVoucher = true;
+  state.voucherChoices = drawVoucherChoices();
+
+  const remain = Math.max(0, lvl.target - state.banked);
+  document.getElementById('pickReceipt').textContent =
+    `🧾 Giỏ #${state.basketNum}: +${ev.total}đ (${extraSummary || 'Hoàn tất'}) · Còn thiếu ${remain}đ`;
+
+  const grid = document.getElementById('pickGrid');
+  grid.innerHTML = state.voucherChoices.map(v => `
+    <button class="v-pick-card" onclick="pickVoucher('${v.id}')">
+      <div class="v-pick-ico">${v.icon}</div>
+      <div>
+        <div class="v-pick-title">${v.name}</div>
+        <div class="v-pick-desc">${v.desc}</div>
+      </div>
+    </button>
+  `).join('');
+
+  document.getElementById('pickOverlay').classList.add('show');
+  renderUI();
+}
+
+function pickVoucher(vid) {
+  if (!state.pickingVoucher || state.ended) return;
+  const v = VOUCHERS.find(item => item.id === vid);
+  if (v && !state.vouchers.includes(vid)) state.vouchers.push(vid);
+
+  state.pickingVoucher = false;
+  state.voucherChoices = [];
+  document.getElementById('pickOverlay').classList.remove('show');
+
+  const lvl = LEVELS[state.levelIdx];
+  state.basketNum++;
+  state.shakes = lvl.shakes + (hasV('god_hand') ? 2 : 0);
+  state.engine = setupPhysicsWorld(lvl);
+  state.bodies = [];
+  state.laserTimer = 0;
+  state.aimRotated = false;
+  if (v) showToast(`🎟️ Đã nhận: ${v.icon} ${v.name}`);
+  renderUI();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+}
+
+function toggleRules() {
+  const overlay = document.getElementById('overlay');
+  document.getElementById('modalTitle').textContent = '📖 Luật Pure Puzzle';
+  document.getElementById('modalBody').innerHTML =
+    '• <b>Băng chuyền cố định:</b> Giải quyết đúng thứ tự món; dùng <b>HOLD</b> cất tạm 1 món (tối đa 1 lần đổi/lượt).<br>' +
+    '• <b>Độ Khít:</b> &lt;50% (×0.7), ≥72% (<b>×1.5</b>) · <b>Sweet Spot:</b> Chốt vùng xanh <b>+25đ</b>.<br>' +
+    '• <b>🏷️ Tem ×2:</b> Món ngay phía trên Tem lúc máy quét chạy qua được <b>×2 tiền</b>.<br>' +
+    '• <b>🎟️ Voucher Giữa Giỏ:</b> Sau Giỏ #1 (nếu chưa đủ tiền), chọn nhanh <b>1 trong 3 Voucher miễn phí</b> cho Giỏ #2!<br>' +
+    '• Dùng <b>↻ Xoay 90°</b> cho hộp/chai dài để bắc cầu bảo vệ Trứng!';
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = 'Đóng & Giải Tiếp';
+  btn.onclick = () => overlay.classList.remove('show');
+  overlay.classList.add('show');
+}
+
+function showEnd(won) {
+  state.ended = true;
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const btn = document.getElementById('modalBtn');
+  const lvl = LEVELS[state.levelIdx];
+
+  if (won) {
+    const hasNext = state.levelIdx + 1 < LEVELS.length;
+    title.textContent = `🎉 Hoàn Thành Level ${state.levelIdx + 1}!`;
+    body.textContent = `Tổng điểm: ${state.banked}đ / ${lvl.target}đ trong ${state.basketNum} giỏ.`;
+    btn.textContent = hasNext ? `Sang Level ${state.levelIdx + 2} →` : 'Chơi Lại Từ Level 1';
+    btn.onclick = () => initLevel(hasNext ? state.levelIdx + 1 : 0);
+  } else {
+    title.textContent = '🧩 Chưa Đạt Target!';
+    body.textContent = `Bạn đạt ${state.banked}đ / ${lvl.target}đ. Mẹo: Dùng HOLD ở lượt đầu để giữ món dễ vỡ hoặc ghép combo Độ Khít ×1.5!`;
+    btn.textContent = 'Giải Lại Level Này';
+    btn.onclick = () => initLevel(state.levelIdx);
+  }
+  overlay.classList.add('show');
+}
+
+// --- Custom Vector Artwork Helpers ---
+function rrect(c, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.lineTo(x + w - rr, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + rr);
+  c.lineTo(x + w, y + h - rr);
+  c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+  c.lineTo(x + rr, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - rr);
+  c.lineTo(x, y + rr);
+  c.quadraticCurveTo(x, y, x + rr, y);
+  c.closePath();
+}
+
+function drawItemArt(c, id, hw, hh, r, opts = {}) {
+  const { crushed = false, squashed = false, rotated = false, doubled = false, scanned = false } = opts;
+  if (rotated && id !== 'milk' && id !== 'tag2x') {
+    c.save();
+    c.rotate(Math.PI / 2);
+    drawItemArt(c, id, hh, hw, r, { ...opts, rotated: false });
+    c.restore();
+    return;
+  }
+
+  if (id === 'box') {
+    rrect(c, -hw, -hh, hw * 2, hh * 2, 6);
+    c.fillStyle = '#f59e0b'; c.fill();
+    c.strokeStyle = '#92400e'; c.lineWidth = 2; c.stroke();
+    // Tape & label
+    c.fillStyle = '#fef3c7';
+    c.fillRect(-hw + 4, -hh + 6, hw * 2 - 8, hh * 2 - 14);
+    c.fillStyle = '#ef4444';
+    c.fillRect(-hw + 8, -3, hw * 2 - 16, 7);
+    c.fillStyle = '#d97706';
+    c.fillRect(-7, -hh, 14, 7);
+  } else if (id === 'milk') {
+    rrect(c, -hw, -hh, hw * 2, hh * 2, 5);
+    c.fillStyle = '#f8fafc'; c.fill();
+    c.strokeStyle = '#334155'; c.lineWidth = 2; c.stroke();
+    // Blue dairy band
+    c.fillStyle = '#38bdf8';
+    if (rotated) {
+      c.fillRect(-hw + 12, -hh + 2, hw * 2 - 22, hh * 2 - 4);
+      c.fillStyle = '#0284c7'; c.fillRect(-hw, -6, 6, 12);
+    } else {
+      c.fillRect(-hw + 2, -6, hw * 2 - 4, 22);
+      c.fillStyle = '#0284c7'; c.fillRect(-6, -hh - 3, 12, 5);
+    }
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.arc(0, 4, 5, 0, Math.PI * 2); c.fill();
+  } else if (id === 'bread') {
+    rrect(c, -hw, -hh, hw * 2, hh * 2, squashed ? 4 : 10);
+    c.fillStyle = '#f59e0b'; c.fill();
+    c.strokeStyle = '#9a3412'; c.lineWidth = 2; c.stroke();
+    rrect(c, -hw + 3, -hh + 4, hw * 2 - 6, hh * 2 - 7, 7);
+    c.fillStyle = '#fed7aa'; c.fill();
+    c.strokeStyle = '#c2410c'; c.lineWidth = 1.6;
+    for (let x = -hw + 12; x <= hw - 12; x += 12) {
+      c.beginPath(); c.moveTo(x - 3, -hh + 4); c.lineTo(x + 3, 0); c.stroke();
+    }
+  } else if (id === 'egg') {
+    rrect(c, -hw, -hh, hw * 2, hh * 2, 6);
+    c.fillStyle = crushed ? '#fee2e2' : '#e7d7c1'; c.fill();
+    c.strokeStyle = crushed ? '#dc2626' : '#78716c'; c.lineWidth = 2; c.stroke();
+    const count = 3;
+    for (let i = 0; i < count; i++) {
+      const ex = -hw + 11 + i * ((hw * 2 - 22) / 2);
+      c.beginPath();
+      c.ellipse(ex, -2, 6.5, crushed ? 3.5 : 8, 0, 0, Math.PI * 2);
+      c.fillStyle = crushed ? '#facc15' : '#fffbeb';
+      c.fill();
+      c.strokeStyle = crushed ? '#dc2626' : '#d6d3d1';
+      c.lineWidth = 1.2; c.stroke();
+    }
+  } else if (id === 'soup') {
+    rrect(c, -hw + 3, -hh + 4, hw * 2 - 6, hh * 2 - 6, 8);
+    c.fillStyle = '#dc2626'; c.fill();
+    c.strokeStyle = '#7f1d1d'; c.lineWidth = 2; c.stroke();
+    // Side handles
+    c.fillStyle = '#475569';
+    c.fillRect(-hw, -4, 5, 8);
+    c.fillRect(hw - 5, -4, 5, 8);
+    // Lid & knob
+    c.fillStyle = '#e2e8f0';
+    c.fillRect(-hw + 4, -hh + 2, hw * 2 - 8, 6);
+    c.fillStyle = '#1e293b';
+    c.beginPath(); c.arc(0, -hh, 4, 0, Math.PI * 2); c.fill();
+  } else if (id === 'tag2x') {
+    rrect(c, -hw, -hh, hw * 2, hh * 2, 5);
+    c.fillStyle = '#9333ea'; c.fill();
+    c.strokeStyle = '#facc15'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#ffffff';
+    c.font = 'bold 11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('×2', 0, 1);
+  } else if (id === 'melon') {
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fillStyle = '#16a34a'; c.fill();
+    c.strokeStyle = '#14532d'; c.lineWidth = 2; c.stroke();
+    c.strokeStyle = '#86efac'; c.lineWidth = 3;
+    for (let ox of [-10, 0, 10]) {
+      c.beginPath();
+      c.moveTo(ox, -r + 5);
+      c.quadraticCurveTo(ox + (ox === 0 ? 0 : Math.sign(ox) * 5), 0, ox, r - 5);
+      c.stroke();
+    }
+    c.fillStyle = 'rgba(255,255,255,0.28)';
+    c.beginPath(); c.arc(-r * 0.35, -r * 0.35, r * 0.22, 0, Math.PI * 2); c.fill();
+  } else if (id === 'cheese') {
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fillStyle = '#facc15'; c.fill();
+    c.strokeStyle = '#ca8a04'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#eab308';
+    for (const [hx, hy, hr] of [[-5, -4, 3.5], [6, 2, 4], [-2, 7, 2.5]]) {
+      c.beginPath(); c.arc(hx, hy, hr, 0, Math.PI * 2); c.fill();
+    }
+  } else if (id === 'orange') {
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fillStyle = '#fb923c'; c.fill();
+    c.strokeStyle = '#c2410c'; c.lineWidth = 2; c.stroke();
+    // Leaf
+    c.fillStyle = '#22c55e';
+    c.beginPath(); c.ellipse(4, -r + 2, 5, 2.5, -0.5, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.35)';
+    c.beginPath(); c.arc(-r * 0.35, -r * 0.35, r * 0.22, 0, Math.PI * 2); c.fill();
+  } else if (id === 'ice') {
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fillStyle = 'rgba(125, 211, 252, 0.85)'; c.fill();
+    c.strokeStyle = '#0284c7'; c.lineWidth = 2; c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,0.85)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(-r * 0.45, -r * 0.2); c.lineTo(-r * 0.1, -r * 0.5); c.stroke();
+    c.beginPath(); c.moveTo(0, r * 0.2); c.lineTo(r * 0.35, -r * 0.1); c.stroke();
+  }
+
+  // Highlight border if boosted by Tag2x or scanned
+  if (doubled || scanned) {
+    c.save();
+    c.strokeStyle = scanned ? '#22c55e' : '#a855f7';
+    c.lineWidth = 3;
+    if (r) {
+      c.beginPath(); c.arc(0, 0, r + 2, 0, Math.PI * 2); c.stroke();
+    } else {
+      rrect(c, -hw - 2, -hh - 2, hw * 2 + 4, hh * 2 + 4, 7); c.stroke();
+    }
+    c.restore();
+  }
+}
+
+function renderCanvas(dt) {
+  animTime += dt;
+  const lvl = LEVELS[state.levelIdx];
+  ctx.clearRect(0, 0, W, H);
+
+  // Supermarket background tile & wooden checkout counter
+  const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+  bgGrad.addColorStop(0, '#f8fafc');
+  bgGrad.addColorStop(0.75, '#f1f5f9');
+  bgGrad.addColorStop(1, '#e2e8f0');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle tile lines
+  ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+  ctx.lineWidth = 1;
+  for (let x = 28; x < W; x += 28) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, FLOOR_Y); ctx.stroke(); }
+  for (let y = 28; y < FLOOR_Y; y += 28) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+  // Wooden checkout counter base
+  ctx.fillStyle = '#c28f5c';
+  ctx.fillRect(0, FLOOR_Y, W, H - FLOOR_Y);
+  ctx.fillStyle = '#9a6b3d';
+  ctx.fillRect(0, FLOOR_Y, W, 4);
+
+  // Basket interior clear acrylic back
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.fillRect(WALL_L, 70, WALL_R - WALL_L, FLOOR_Y - 70);
+
+  // Sweet spot band
+  const pulse = 0.14 + 0.05 * Math.sin(animTime * 4);
+  ctx.fillStyle = `rgba(34, 197, 94, ${pulse})`;
+  ctx.fillRect(WALL_L, LASER_Y, WALL_R - WALL_L, SWEET_Y - LASER_Y);
+  ctx.fillStyle = 'rgba(22, 163, 74, 0.55)';
+  ctx.font = 'bold 10px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`SWEET SPOT +${hasV('golden_timer') ? 45 : 25}đ`, WALL_R - 8, LASER_Y + 14);
+
+  // Obstacles (wooden dividers with bolts)
+  for (const obs of lvl.obstacles) {
+    rrect(ctx, obs.x - obs.hw, obs.y - obs.hh, obs.hw * 2, obs.hh * 2, 5);
+    ctx.fillStyle = '#b45309'; ctx.fill();
+    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fcd34d';
+    ctx.beginPath(); ctx.arc(obs.x, obs.y - obs.hh + 9, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(obs.x, obs.y + obs.hh - 9, 3, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // Laser beam + emitter units
+  ctx.save();
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = state.laserTimer > 0 ? '#dc2626' : 'rgba(220,38,38,0.6)';
+  ctx.lineWidth = state.laserTimer > 0 ? 3 : 2;
+  ctx.beginPath(); ctx.moveTo(WALL_L, LASER_Y); ctx.lineTo(WALL_R, LASER_Y); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(WALL_L - 6, LASER_Y - 5, 8, 10);
+  ctx.fillRect(WALL_R - 2, LASER_Y - 5, 8, 10);
+
+  // Aim ghost + always-on vertical alignment lines (center + item width rails)
+  const sel = currentItem();
+  if (sel && !state.ended && !state.scanning && !state.pickingVoucher) {
+    const d = activeDims(sel, state.aimRotated);
+    const halfSpan = d.shape === 'circle' ? d.r : d.hw;
+    const halfH = d.shape === 'circle' ? d.r : d.hh;
+    const gx = clampedDropX(d);
+    const landY = estimateLandingY(gx, d, lvl);
+    const startY = Math.min(landY, 42 + halfH);
+
+    ctx.save();
+    ctx.setLineDash([5, 4]);
+    ctx.strokeStyle = aiming ? 'rgba(14,165,233,0.45)' : 'rgba(14,165,233,0.22)';
+    ctx.lineWidth = 1.25;
+    ctx.beginPath();
+    ctx.moveTo(gx - halfSpan, 42); ctx.lineTo(gx - halfSpan, landY);
+    ctx.moveTo(gx + halfSpan, 42); ctx.lineTo(gx + halfSpan, landY);
+    ctx.stroke();
+
+    ctx.setLineDash([6, 5]);
+    ctx.strokeStyle = aiming ? 'rgba(2,132,199,0.9)' : 'rgba(14,165,233,0.58)';
+    ctx.lineWidth = aiming ? 2.2 : 1.75;
+    ctx.beginPath(); ctx.moveTo(gx, startY); ctx.lineTo(gx, landY); ctx.stroke();
+
+    ctx.setLineDash([]);
+    ctx.fillStyle = aiming ? '#0284c7' : 'rgba(14,165,233,0.72)';
+    ctx.beginPath(); ctx.arc(gx, landY, aiming ? 3.8 : 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(gx, 42);
+    if (state.aimRotated) ctx.rotate(Math.PI / 2);
+    ctx.globalAlpha = aiming ? 0.85 : 0.72;
+    drawItemArt(ctx, sel.id, (sel.w || 0) / 2, (sel.h || 0) / 2, sel.r || 0, { rotated: false });
+    ctx.restore();
+  }
+
+  const ev = evaluateBasket('preview');
+  document.getElementById('curValTxt').textContent = `${ev.total}đ`;
+  const pill = document.getElementById('densityPill');
+  const multStr = (ev.densityMult * ev.modMult).toFixed(2).replace(/\.00$/, '');
+  pill.textContent = `Khít ${ev.densityPct}% (×${multStr})`;
+  pill.style.color = ev.densityMult >= 1.5 ? '#16a34a' : (ev.densityMult >= 1.0 ? '#0284c7' : '#ea580c');
+
+  const led = document.getElementById('ledDot');
+  led.style.opacity = state.laserTimer > 0 ? (Math.sin(animTime * 22) > 0 ? 1 : 0.25) : 0.8;
+
+  const cashBtn = document.getElementById('cashBtn');
+  cashBtn.disabled = state.scanning || state.pickingVoucher || state.ended || !ev.inSweetSpot;
+  cashBtn.classList.toggle('sweet', Boolean(ev.inSweetSpot && !state.scanning && !state.pickingVoucher));
+  cashBtn.textContent = ev.inSweetSpot ? `✅ Chốt +${ev.sweetBonusVal}đ` : '✅ Chốt';
+
+  // Draw physical items with drop shadow & squash/stretch
+  for (const b of state.bodies) {
+    const scanned = state.scanning && state.scanning.scannedUids.has(b.uid);
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.rotate(b.angle);
+    ctx.scale(b.sx, b.sy);
+    ctx.shadowColor = 'rgba(15,23,42,0.16)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 3;
+    drawItemArt(ctx, b.proto.id, b.hw, b.hh * (b.squashScale || 1), b.r, {
+      crushed: b.crushed,
+      squashed: b.squashed,
+      rotated: false,
+      doubled: b.doubledByTag,
+      scanned
+    });
+    ctx.restore();
+  }
+
+  // Combo link badges
+  for (const lk of ev.comboLinks) {
+    ctx.save();
+    rrect(ctx, lk.x - 19, lk.y - 9, 38, 18, 9);
+    ctx.fillStyle = lk.color; ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(lk.text, lk.x, lk.y + 1);
+    ctx.restore();
+  }
+
+  // Basket rim & subtle front glass sheen overlay
+  ctx.save();
+  ctx.fillStyle = 'rgba(255,255,255,0.12)';
+  ctx.beginPath();
+  ctx.moveTo(WALL_L + 10, 74); ctx.lineTo(WALL_L + 48, 74);
+  ctx.lineTo(WALL_L + 16, FLOOR_Y); ctx.lineTo(WALL_L + 4, FLOOR_Y);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 6; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(WALL_L, 70); ctx.lineTo(WALL_L, FLOOR_Y); ctx.lineTo(WALL_R, FLOOR_Y); ctx.lineTo(WALL_R, 70);
+  ctx.stroke();
+  ctx.fillStyle = '#1d4ed8';
+  rrect(ctx, WALL_L - 6, 65, 12, 9, 3); ctx.fill();
+  rrect(ctx, WALL_R - 6, 65, 12, 9, 3); ctx.fill();
+
+  // Barcode scanner sweep
+  if (state.scanning) {
+    ctx.save();
+    const grad = ctx.createLinearGradient(0, state.scanning.y - 14, 0, state.scanning.y + 14);
+    grad.addColorStop(0, 'rgba(34,197,94,0)');
+    grad.addColorStop(0.5, 'rgba(34,197,94,0.35)');
+    grad.addColorStop(1, 'rgba(34,197,94,0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(WALL_L, state.scanning.y - 14, WALL_R - WALL_L, 28);
+    ctx.strokeStyle = '#16a34a'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.moveTo(WALL_L, state.scanning.y); ctx.lineTo(WALL_R, state.scanning.y); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Particles
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const pt = state.particles[i];
+    pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 120 * dt; pt.life -= dt;
+    if (pt.life <= 0) { state.particles.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pt.life * 1.4);
+    ctx.fillStyle = pt.color;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Floating popups
+  for (let i = state.popups.length - 1; i >= 0; i--) {
+    const p = state.popups[i];
+    p.y -= dt * 36; p.life -= dt * 1.05;
+    if (p.life <= 0) { state.popups.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = '#ffffff'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.strokeStyle = p.color; ctx.lineWidth = 3;
+    ctx.strokeText(p.text, p.x, p.y);
+    ctx.fillStyle = p.color;
+    ctx.fillText(p.text, p.x, p.y);
+    ctx.restore();
+  }
+}
+
+function drawMiniThumbCanvas(proto, size = 32) {
+  const scale = proto.shape === 'circle'
+    ? (size * 0.42) / proto.r
+    : (size * 0.78) / Math.max(proto.w, proto.h);
+  // Render crisp inline miniature canvas via data URL or keep clean canvas tag rendered right after!
+  return `<canvas class="item-thumb" data-thumb="${proto.id}" width="${size}" height="${size}" style="width:${size}px;height:${size}px"></canvas>`;
+}
+
+function hydrateThumbs() {
+  const els = document.querySelectorAll('canvas[data-thumb]');
+  for (const el of els) {
+    const proto = ITEMS[el.dataset.thumb];
+    if (!proto) continue;
+    const tc = el.getContext('2d');
+    const s = el.width;
+    tc.clearRect(0, 0, s, s);
+    const scale = proto.shape === 'circle'
+      ? (s * 0.4) / proto.r
+      : (s * 0.78) / Math.max(proto.w, proto.h);
+    tc.save();
+    tc.translate(s / 2, s / 2);
+    tc.scale(scale, scale);
+    drawItemArt(tc, proto.id, proto.w / 2 || 0, proto.h / 2 || 0, proto.r || 0, {});
+    tc.restore();
+  }
+}
+
+function renderUI() {
+  const lvl = LEVELS[state.levelIdx];
+  document.getElementById('lvlBadge').textContent = `Lv. ${state.levelIdx + 1} / ${LEVELS.length}`;
+  document.getElementById('moneyTxt').textContent = `${state.banked}đ / ${lvl.target}đ`;
+  document.getElementById('basketTxt').textContent = `${state.basketNum}/${lvl.baskets}`;
+  document.getElementById('barFill').style.width = `${Math.min(100, (state.banked / lvl.target) * 100)}%`;
+  document.getElementById('lvlRule').textContent = lvl.ruleText;
+
+  const vs = document.getElementById('voucherStrip');
+  if (state.vouchers && state.vouchers.length > 0) {
+    vs.style.display = 'flex';
+    vs.innerHTML = state.vouchers.map(id => {
+      const v = VOUCHERS.find(item => item.id === id);
+      return v ? `<span class="v-chip">${v.icon} ${v.name}</span>` : '';
+    }).join('');
+  } else {
+    vs.style.display = 'none';
+    vs.innerHTML = '';
+  }
+
+  const sb = document.getElementById('shakeBtn');
+  sb.textContent = `🫨 Lắc (${state.shakes})`;
+  sb.disabled = state.shakes <= 0;
+
+  const cur = currentItem();
+  document.getElementById('rotBtn').disabled = !canRotateItem(cur);
+
+  const hb = document.getElementById('holdBox');
+  hb.className = `hold-box ${state.holdUsedThisTurn ? 'used' : ''}`;
+  hb.innerHTML = state.hold
+    ? `<div style="font-size:0.6rem;color:var(--muted);font-weight:800">HOLD</div>${drawMiniThumbCanvas(state.hold, 32)}<div style="font-size:0.68rem;font-weight:800">${state.hold.name}</div>`
+    : `<div style="font-size:0.6rem;color:var(--muted);font-weight:800">HOLD</div><div style="font-size:1.15rem;color:#94a3b8;font-weight:800">⇄</div><div style="font-size:0.64rem;color:var(--muted)">Giữ món</div>`;
+
+  document.getElementById('curBox').innerHTML = `
+    <div style="font-size:0.6rem;color:var(--accent-dark);font-weight:900">ĐANG THẢ ${canRotateItem(cur) ? '(CHẠM XOAY)' : ''}</div>
+    <div style="display:flex;align-items:center;gap:6px">${drawMiniThumbCanvas(cur, 34)}<b style="color:var(--good);font-size:0.95rem">${cur.price}đ</b></div>
+    <div style="font-size:0.74rem;font-weight:800">${cur.name}</div>
+  `;
+
+  const nextHtml = [1, 2, 3].map(off => {
+    const it = state.queue[(state.qPos + off) % state.queue.length];
+    return `<div class="next-row"><span>+${off} ${it.emoji} ${it.name}</span><b>${it.price}đ</b></div>`;
+  }).join('');
+  document.getElementById('nextBox').innerHTML = `<div style="font-size:0.58rem;color:var(--muted);font-weight:800">BĂNG CHUYỀN</div>${nextHtml}`;
+
+  hydrateThumbs();
+}
+
+function updateAimX(clientX) {
+  const rect = cv.getBoundingClientRect();
+  state.aimX = Math.max(WALL_L + 20, Math.min(WALL_R - 20, (clientX - rect.left) * (W / rect.width)));
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (state.scanning || state.pickingVoucher || state.ended) return;
+  aiming = true; updateAimX(e.clientX);
+});
+window.addEventListener('pointermove', e => { if (aiming) updateAimX(e.clientX); });
+window.addEventListener('pointerup', () => {
+  if (!aiming) return;
+  aiming = false; dropItem();
+});
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+  stepPhysics(dt);
+  renderCanvas(dt);
+  requestAnimationFrame(loop);
+}
+
+initLevel(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

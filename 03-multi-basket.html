@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prototype 3 — Multi-Basket Routing Puzzle</title>
+  <style>
+    :root {
+      --bg: #0f172a; --panel: #1e293b; --cell: #0b1220; --border: #334155;
+      --accent: #38bdf8; --good: #22c55e; --warn: #f59e0b; --bad: #ef4444; --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding: 16px;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    header {
+      width: 100%; max-width: 980px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    header a { color: var(--accent); text-decoration: none; font-size: 0.9rem; }
+    .hud, .belt {
+      display: flex; flex-wrap: wrap; gap: 14px; width: 100%; max-width: 980px;
+      background: var(--panel); padding: 12px 16px; border-radius: 12px; border: 1px solid var(--border);
+      justify-content: space-between; align-items: center;
+    }
+    .stat { display: flex; flex-direction: column; }
+    .stat label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
+    .stat b { font-size: 1.15rem; }
+    .queue { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .q-card {
+      display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+      border-radius: 10px; background: #0f172a; border: 1px solid var(--border);
+    }
+    .q-card.now { border: 2px solid var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .mini-shape { display: inline-grid; gap: 2px; }
+    .mini-dot { width: 9px; height: 9px; border-radius: 2px; }
+    .baskets {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px; width: 100%; max-width: 980px; align-items: end;
+    }
+    .basket-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .b-head { width: 100%; display: flex; justify-content: space-between; align-items: baseline; }
+    .b-rule { font-size: 0.8rem; color: var(--muted); text-align: center; min-height: 34px; }
+    .grid {
+      display: grid; gap: 3px; background: var(--cell); padding: 5px;
+      border-radius: 8px; border: 2px solid var(--border); position: relative;
+    }
+    .ceiling-line {
+      position: absolute; left: 4px; right: 4px; top: 53px; height: 2px;
+      background: repeating-linear-gradient(90deg, var(--bad) 0 8px, transparent 8px 13px);
+      pointer-events: none; z-index: 5;
+    }
+    .cell {
+      width: 46px; height: 46px; border-radius: 6px; background: #131c31;
+      display: flex; align-items: center; justify-content: center; font-size: 1.15rem;
+      cursor: pointer; user-select: none;
+    }
+    .cell.row0 { background: rgba(239, 68, 68, 0.1); }
+    .cell.filled { border: 1px solid rgba(255,255,255,0.22); }
+    .cell.ghost-ok { outline: 2px dashed var(--accent); background: rgba(56, 189, 248, 0.2); }
+    .cell.ghost-trigger { outline: 2px dashed var(--warn); background: rgba(245, 158, 11, 0.26); }
+    .cell.ghost-bad { outline: 2px dashed var(--bad); background: rgba(239, 68, 68, 0.26); }
+    button.act {
+      padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); cursor: pointer; font-weight: 600;
+    }
+    button.act:hover { border-color: var(--accent); }
+    button.primary { background: var(--accent); color: #0f172a; border-color: var(--accent); }
+    .log-box {
+      width: 100%; max-width: 980px; background: var(--panel); padding: 12px 16px;
+      border-radius: 12px; border: 1px solid var(--border); font-size: 0.83rem; color: #cbd5e1;
+    }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.78);
+      display: none; align-items: center; justify-content: center; z-index: 20; padding: 16px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      padding: 22px; max-width: 420px; width: 100%; text-align: center;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <strong>Hướng 3: Multi-Basket Routing Puzzle</strong>
+      <div style="font-size:0.8rem;color:var(--muted)">Nhìn trước 3 món trên băng chuyền → Chọn giỏ & cột thả → Chạm trần giỏ nào, giỏ đó tính tiền & thay giỏ mới!</div>
+    </div>
+    <a href="./index.html">← Về Menu 3 Prototypes</a>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><label>Level</label><b id="lvl">1 / 3</b></div>
+    <div class="stat"><label>Tiền đã chốt / Target</label><b id="money">$0 / $135</b></div>
+    <div class="stat"><label>Số lượt còn lại</label><b id="turns">12</b></div>
+    <button class="act" onclick="resetLevel()">Chơi lại Level</button>
+  </div>
+
+  <div class="belt">
+    <div class="queue" id="queue"></div>
+    <button class="act" onclick="rotateCurrent()">Xoay 90° (R)</button>
+  </div>
+
+  <div class="baskets" id="baskets"></div>
+
+  <div class="log-box">
+    <b>Nhật ký tính tiền gần nhất:</b> <span id="lastLog" style="color:var(--muted)">Chưa có giỏ nào chạm trần tính tiền.</span>
+  </div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2 id="modalTitle"></h2>
+      <p id="modalBody" style="color:var(--muted);line-height:1.5"></p>
+      <button class="act primary" id="modalBtn"></button>
+    </div>
+  </div>
+
+<script>
+const LEVELS = [
+  { target: 135, turns: 12 },
+  { target: 205, turns: 16 },
+  { target: 275, turns: 20 }
+];
+
+const BASKET_DEFS = [
+  {
+    id: 'A', name: 'Giỏ A · Express', cols: 2, rows: 4,
+    ruleText: 'Cao 4 · <b>×2 tiền</b> cho Đồ Uống/Snack (🥤🥨). Xoay vòng cực nhanh!'
+  },
+  {
+    id: 'B', name: 'Giỏ B · Combo Deli', cols: 3, rows: 5,
+    ruleText: 'Cao 5 · <b>+$14</b> mỗi cặp Bánh+Phô mai (🍞🧀), nhưng Nóng+Lạnh <b>-$14</b>!'
+  },
+  {
+    id: 'C', name: 'Giỏ C · Kho Sỉ', cols: 3, rows: 6,
+    ruleText: 'Cao 6 · Thưởng <b>+$25</b> nếu khi chạm trần lấp đầy <b>≥ 75%</b> số ô!'
+  }
+];
+
+const CATALOG = [
+  { id: 'soda', name: 'Nước Ngọt', emoji: '🥤', price: 11, color: '#60a5fa', tag: 'drink', shape: [[0,0],[0,1]] },
+  { id: 'snack', name: 'Snack', emoji: '🥨', price: 10, color: '#c4b5fd', tag: 'drink', shape: [[0,0]] },
+  { id: 'bread', name: 'Bánh Mì', emoji: '🍞', price: 12, color: '#fdba74', tag: 'bread', shape: [[0,0],[1,0]] },
+  { id: 'cheese', name: 'Phô Mai', emoji: '🧀', price: 11, color: '#facc15', tag: 'cheese', shape: [[0,0]] },
+  { id: 'box', name: 'Thùng Hàng', emoji: '📦', price: 20, color: '#fbbf24', tag: 'bulk', shape: [[0,0],[1,0],[0,1],[1,1]] },
+  { id: 'ice', name: 'Kem', emoji: '🍦', price: 15, color: '#93c5fd', temp: 'cold', shape: [[0,0],[0,1]] },
+  { id: 'soup', name: 'Súp Nóng', emoji: '🍲', price: 15, color: '#fca5a5', temp: 'hot', shape: [[0,0],[0,1]] }
+];
+
+let state = {};
+
+function rotateShape(shape) {
+  const rot = shape.map(([x, y]) => [-y, x]);
+  const minX = Math.min(...rot.map(p => p[0]));
+  const minY = Math.min(...rot.map(p => p[1]));
+  return rot.map(([x, y]) => [x - minX, y - minY]);
+}
+
+function shapeDims(shape) {
+  return { w: Math.max(...shape.map(p => p[0])) + 1, h: Math.max(...shape.map(p => p[1])) + 1 };
+}
+
+function nextRandomItem() {
+  const t = CATALOG[Math.floor(Math.random() * CATALOG.length)];
+  return { ...t, shape: t.shape.map(p => [...p]) };
+}
+
+function makeBasket(def) {
+  return {
+    def,
+    grid: Array.from({ length: def.rows }, () => Array(def.cols).fill(null)),
+    placed: []
+  };
+}
+
+function initLevel(idx) {
+  state = {
+    levelIdx: idx,
+    banked: 0,
+    turnsLeft: LEVELS[idx].turns,
+    nextUid: 1,
+    queue: [nextRandomItem(), nextRandomItem(), nextRandomItem(), nextRandomItem()],
+    baskets: BASKET_DEFS.map(makeBasket),
+    hover: null, // {bIdx, col}
+    lastLog: 'Chưa có giỏ nào chạm trần tính tiền.'
+  };
+  document.getElementById('overlay').classList.remove('show');
+  render();
+}
+
+function resetLevel() { initLevel(state.levelIdx); }
+
+function rotateCurrent() {
+  state.queue[0].shape = rotateShape(state.queue[0].shape);
+  render();
+}
+
+function findDropRow(basket, shape, col) {
+  const { cols, rows } = basket.def;
+  const { w, h } = shapeDims(shape);
+  if (col < 0 || col + w > cols) return null;
+  let valid = null;
+  for (let topRow = 0; topRow <= rows - h; topRow++) {
+    if (shape.some(([dx, dy]) => basket.grid[topRow + dy][col + dx] !== null)) break;
+    valid = topRow;
+  }
+  return valid;
+}
+
+function scoreBasket(basket) {
+  const { id, rows, cols } = basket.def;
+  let total = 0;
+  const notes = [];
+
+  for (const p of basket.placed) {
+    let val = p.price;
+    if (id === 'A' && p.tag === 'drink') {
+      val *= 2;
+      notes.push(`${p.emoji}×2`);
+    }
+    total += val;
+  }
+
+  if (id === 'B') {
+    const byUid = Object.fromEntries(basket.placed.map(p => [p.uid, p]));
+    const seen = new Set();
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const a = basket.grid[r][c];
+        if (!a) continue;
+        for (const [dr, dc] of [[1,0],[0,1]]) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= rows || nc >= cols) continue;
+          const b = basket.grid[nr][nc];
+          if (!b || b.uid === a.uid) continue;
+          const key = [Math.min(a.uid, b.uid), Math.max(a.uid, b.uid)].join('-');
+          if (seen.has(key)) continue;
+          seen.add(key);
+          const pa = byUid[a.uid], pb = byUid[b.uid];
+          if ((pa.tag === 'bread' && pb.tag === 'cheese') || (pa.tag === 'cheese' && pb.tag === 'bread')) {
+            total += 14;
+            notes.push('Combo +$14');
+          }
+          if ((pa.temp === 'hot' && pb.temp === 'cold') || (pa.temp === 'cold' && pb.temp === 'hot')) {
+            total -= 14;
+            notes.push('Nóng/Lạnh -$14');
+          }
+        }
+      }
+    }
+  }
+
+  if (id === 'C') {
+    let filled = 0;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) if (basket.grid[r][c]) filled++;
+    const ratio = filled / (rows * cols);
+    if (ratio >= 0.75) {
+      total += 25;
+      notes.push(`Đầy ${Math.round(ratio * 100)}% +$25`);
+    }
+  }
+
+  return { total: Math.max(0, total), notes };
+}
+
+function dropInto(bIdx, col) {
+  const basket = state.baskets[bIdx];
+  const item = state.queue[0];
+  const { w } = shapeDims(item.shape);
+  const cCol = Math.min(col, basket.def.cols - w);
+  const topRow = findDropRow(basket, item.shape, cCol);
+  if (topRow === null) return;
+
+  const uid = state.nextUid++;
+  basket.placed.push({ ...item, uid });
+  let touchedCeiling = false;
+  for (const [dx, dy] of item.shape) {
+    const r = topRow + dy, c = cCol + dx;
+    basket.grid[r][c] = { uid, emoji: item.emoji, color: item.color };
+    if (r === 0) touchedCeiling = true;
+  }
+
+  state.turnsLeft--;
+  state.queue.shift();
+  state.queue.push(nextRandomItem());
+
+  if (touchedCeiling) {
+    const res = scoreBasket(basket);
+    state.banked += res.total;
+    state.lastLog = `${basket.def.name} chạm trần → Chốt +$${res.total} (${res.notes.join(', ') || 'giá gốc'})`;
+    state.baskets[bIdx] = makeBasket(basket.def);
+  }
+
+  // Prevent soft-lock if next item cannot fit in any basket under any rotation
+  const nextIt = state.queue[0];
+  const anyFits = state.baskets.some(b => {
+    let s = nextIt.shape;
+    for (let rot = 0; rot < 4; rot++) {
+      const { w } = shapeDims(s);
+      for (let c = 0; c <= b.def.cols - w; c++) {
+        if (findDropRow(b, s, c) !== null) return true;
+      }
+      s = rotateShape(s);
+    }
+    return false;
+  });
+  if (!anyFits) {
+    // Cash out the basket with the highest current value so play continues
+    let bestIdx = 0, bestVal = -1;
+    state.baskets.forEach((b, idx) => {
+      const v = scoreBasket(b).total;
+      if (v > bestVal) { bestVal = v; bestIdx = idx; }
+    });
+    const res = scoreBasket(state.baskets[bestIdx]);
+    state.banked += res.total;
+    state.lastLog = `Kẹt cả 3 giỏ → Tự chốt ${state.baskets[bestIdx].def.name}: +$${res.total}`;
+    state.baskets[bestIdx] = makeBasket(state.baskets[bestIdx].def);
+  }
+
+  const lvl = LEVELS[state.levelIdx];
+  if (state.banked >= lvl.target) {
+    showEnd(true);
+  } else if (state.turnsLeft <= 0) {
+    showEnd(false);
+  }
+  render();
+}
+
+function showEnd(won) {
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const btn = document.getElementById('modalBtn');
+  const lvl = LEVELS[state.levelIdx];
+
+  if (won) {
+    const hasNext = state.levelIdx + 1 < LEVELS.length;
+    title.textContent = `🎉 Vượt Level ${state.levelIdx + 1}!`;
+    body.textContent = `Tổng chốt: $${state.banked} / $${lvl.target} (còn ${state.turnsLeft} lượt).`;
+    btn.textContent = hasNext ? 'Qua Level Tiếp Theo →' : 'Chơi Lại Từ Level 1';
+    btn.onclick = () => initLevel(hasNext ? state.levelIdx + 1 : 0);
+  } else {
+    title.textContent = '⏱️ Hết Lượt Rồi!';
+    body.textContent = `Bạn chốt được $${state.banked} / $${lvl.target}. Mẹo: Các giỏ chưa chạm trần chưa tính tiền — hãy chủ động kích hoạt trần giỏ trước khi hết lượt!`;
+    btn.textContent = 'Thử Lại Level Này';
+    btn.onclick = () => initLevel(state.levelIdx);
+  }
+  overlay.classList.add('show');
+}
+
+function render() {
+  const lvl = LEVELS[state.levelIdx];
+  document.getElementById('lvl').textContent = `${state.levelIdx + 1} / ${LEVELS.length}`;
+  document.getElementById('money').textContent = `$${state.banked} / $${lvl.target}`;
+  document.getElementById('turns').textContent = state.turnsLeft;
+  document.getElementById('lastLog').textContent = state.lastLog;
+
+  const qEl = document.getElementById('queue');
+  qEl.innerHTML = '';
+  state.queue.forEach((it, i) => {
+    const { w, h } = shapeDims(it.shape);
+    const set = new Set(it.shape.map(([x, y]) => `${x},${y}`));
+    let dots = '';
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      dots += `<span class="mini-dot" style="background:${set.has(`${x},${y}`) ? it.color : 'transparent'}"></span>`;
+    }
+    const card = document.createElement('div');
+    card.className = `q-card ${i === 0 ? 'now' : ''}`;
+    card.innerHTML = `
+      <div>
+        <div style="font-size:0.7rem;color:var(--muted)">${i === 0 ? 'HIỆN TẠI' : `SAU +${i}`}</div>
+        <div>${it.emoji} <b>$${it.price}</b></div>
+      </div>
+      <div class="mini-shape" style="grid-template-columns:repeat(${w},9px)">${dots}</div>
+    `;
+    qEl.appendChild(card);
+  });
+
+  const wrap = document.getElementById('baskets');
+  wrap.innerHTML = '';
+  const cur = state.queue[0];
+
+  state.baskets.forEach((b, bIdx) => {
+    const card = document.createElement('div');
+    card.className = 'basket-card';
+    const curVal = scoreBasket(b).total;
+    card.innerHTML = `
+      <div class="b-head">
+        <b>${b.def.name}</b>
+        <span style="color:var(--accent);font-weight:700">Đang có: $${curVal}</span>
+      </div>
+      <div class="b-rule">${b.def.ruleText}</div>
+    `;
+
+    const preview = new Map();
+    if (state.hover && state.hover.bIdx === bIdx) {
+      const { w } = shapeDims(cur.shape);
+      const col = Math.min(state.hover.col, b.def.cols - w);
+      const topRow = findDropRow(b, cur.shape, col);
+      if (topRow !== null) {
+        const trig = cur.shape.some(([, dy]) => topRow + dy === 0);
+        for (const [dx, dy] of cur.shape) preview.set(`${topRow + dy}-${col + dx}`, trig ? 'ghost-trigger' : 'ghost-ok');
+      } else {
+        for (const [dx, dy] of cur.shape) if (dy < b.def.rows && col + dx < b.def.cols) preview.set(`${dy}-${col + dx}`, 'ghost-bad');
+      }
+    }
+
+    const g = document.createElement('div');
+    g.className = 'grid';
+    g.style.gridTemplateColumns = `repeat(${b.def.cols}, 46px)`;
+    g.style.gridTemplateRows = `repeat(${b.def.rows}, 46px)`;
+    const line = document.createElement('div');
+    line.className = 'ceiling-line';
+    g.appendChild(line);
+
+    for (let r = 0; r < b.def.rows; r++) {
+      for (let c = 0; c < b.def.cols; c++) {
+        const cell = document.createElement('div');
+        const filled = b.grid[r][c];
+        const gCls = preview.get(`${r}-${c}`) || '';
+        cell.className = `cell ${r === 0 ? 'row0' : ''} ${filled ? 'filled' : ''} ${gCls}`;
+        if (filled) {
+          cell.style.background = filled.color;
+          cell.textContent = filled.emoji;
+        }
+        cell.onmouseenter = () => {
+          if (!state.hover || state.hover.bIdx !== bIdx || state.hover.col !== c) {
+            state.hover = { bIdx, col: c };
+            render();
+          }
+        };
+        cell.onclick = () => dropInto(bIdx, c);
+        g.appendChild(cell);
+      }
+    }
+    g.onmouseleave = () => { state.hover = null; render(); };
+    card.appendChild(g);
+    wrap.appendChild(card);
+  });
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'r' || e.key === 'R') rotateCurrent();
+});
+
+initLevel(0);
+</script>
+</body>
+</html>

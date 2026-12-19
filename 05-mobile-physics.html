@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mobile Prototype 2 (v2) — Physics Packing & Scanner</title>
+  <style>
+    :root {
+      --bg: #0b1120; --phone: #0f172a; --panel: #1e293b; --border: #334155;
+      --accent: #38bdf8; --good: #22c55e; --warn: #f59e0b; --bad: #ef4444; --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .phone {
+      width: 100%; max-width: 420px; height: 100dvh; max-height: 860px;
+      background: var(--phone); border: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 10px 12px 12px; position: relative; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    @media (min-width: 460px) { .phone { border-radius: 26px; height: 94dvh; } }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .back-link { color: var(--accent); text-decoration: none; font-size: 0.8rem; font-weight: 600; }
+    .lvl-badge { font-size: 0.82rem; font-weight: 700; background: var(--panel); padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); }
+    .icon-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .progress-wrap {
+      margin-top: 6px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 7px 10px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .prog-row { display: flex; justify-content: space-between; font-size: 0.78rem; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+    .bar-bg { height: 7px; background: #0b1220; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width .25s ease; }
+
+    .stage-area {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 4px; min-height: 0; position: relative; padding: 4px 0;
+    }
+    .laser-head {
+      width: 100%; max-width: 336px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+    .laser-tag { font-size: 0.67rem; font-weight: 700; color: var(--bad); white-space: nowrap; }
+    .density-pill {
+      font-size: 0.7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: #0b1220; border: 1px solid var(--border); color: var(--warn);
+    }
+    .laser-bar { width: 100%; max-width: 336px; height: 6px; background: var(--panel); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .laser-fill { height: 100%; width: 0%; background: var(--bad); transition: width .06s linear; }
+    canvas {
+      background: #0b1220; border-radius: 12px; border: 2px solid var(--border);
+      touch-action: none; display: block; max-height: 100%; max-width: 100%;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+    canvas.shaking { animation: shakeAnim 0.28s ease; }
+
+    .toast {
+      position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(15, 23, 42, 0.95); border: 2px solid var(--good); color: var(--text);
+      padding: 10px 16px; border-radius: 12px; font-weight: 700; text-align: center;
+      pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; z-index: 15; font-size: 0.86rem;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    .thumb-dock {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 9px; display: flex; flex-direction: column; gap: 7px; touch-action: none;
+    }
+    .tray-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .slot {
+      background: #0f172a; border: 2px solid var(--border); border-radius: 12px;
+      padding: 6px 5px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      cursor: pointer; user-select: none; min-height: 70px; justify-content: space-between;
+    }
+    .slot.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .slot-top { display: flex; align-items: center; gap: 4px; font-size: 0.85rem; font-weight: 700; }
+    .slot-note { font-size: 0.62rem; color: var(--muted); text-align: center; line-height: 1.15; }
+    .dock-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .dock-btn {
+      padding: 9px 4px; border-radius: 10px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.74rem; font-weight: 700; cursor: pointer;
+    }
+    .dock-btn.sweet {
+      background: rgba(34, 197, 94, 0.2); border-color: var(--good); color: #86efac;
+    }
+    .dock-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .hint-line { font-size: 0.66rem; color: var(--muted); text-align: center; }
+
+    .overlay {
+      position: absolute; inset: 0; background: rgba(2, 6, 23, 0.86);
+      display: none; align-items: center; justify-content: center; z-index: 40; padding: 20px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 20px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 12px;
+    }
+    .btn-primary {
+      background: var(--accent); color: #0f172a; border: none; border-radius: 10px;
+      padding: 12px; font-weight: 800; font-size: 0.95rem; cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div>
+      <div class="top-bar">
+        <a class="back-link" href="./index.html">← Menu</a>
+        <span class="lvl-badge" id="lvlBadge">Lv. 1 / 3 (v2)</span>
+        <div style="display:flex;gap:6px">
+          <button class="icon-btn" onclick="toggleRules()">Luật</button>
+          <button class="icon-btn" onclick="resetLevel()">↺</button>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="prog-row">
+          <span>Đã chốt: <b id="moneyTxt">$0 / $115</b></span>
+          <span>Giỏ: <b id="basketTxt">1/3</b> · Tạm tính: <b id="curValTxt" style="color:var(--accent)">$0</b></span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+      </div>
+    </div>
+
+    <div class="stage-area">
+      <div class="laser-head">
+        <span class="laser-tag">LASER TRÀN (1.5s)</span>
+        <span class="density-pill" id="densityPill">Khít 0% (×0.7)</span>
+      </div>
+      <div class="laser-bar"><div class="laser-fill" id="laserFill"></div></div>
+      <canvas id="cv" width="336" height="378"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="thumb-dock">
+      <div class="tray-row" id="tray"></div>
+      <div class="dock-actions">
+        <button class="dock-btn" onclick="rotateAim()">↻ Xoay</button>
+        <button class="dock-btn" id="shakeBtn" onclick="shakeBasket()">🫨 Lắc (2)</button>
+        <button class="dock-btn" id="rerollBtn" onclick="useReroll()">🎲 Đổi (1)</button>
+        <button class="dock-btn" id="cashBtn" onclick="manualCashOut()">✅ Chốt</button>
+      </div>
+      <div class="hint-line">Giữ & trượt trên giỏ để ngắm → nhả tay thả rơi. Vùng xanh = Sweet Spot (+$20)!</div>
+    </div>
+
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="modalTitle"></h2>
+        <p id="modalBody" style="color:var(--muted);font-size:0.86rem;line-height:1.5"></p>
+        <button class="btn-primary" id="modalBtn"></button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const W = 336, H = 378;
+const WALL_L = 22, WALL_R = 314, FLOOR_Y = 366, LASER_Y = 106, SWEET_Y = 148;
+const BASKET_AREA = (WALL_R - WALL_L) * (FLOOR_Y - LASER_Y);
+
+const LEVELS = [
+  { target: 115, baskets: 3 },
+  { target: 185, baskets: 3 },
+  { target: 260, baskets: 3 }
+];
+
+// Mix of flat-edge Boxes (shape:'box') and rolling/melting Circles (shape:'circle')
+const CATALOG = [
+  { id: 'box', name: 'Hộp', emoji: '📦', price: 22, color: '#fbbf24', shape: 'box', w: 54, h: 42, heavy: true, mass: 3.0, note: 'Phẳng · Nặng' },
+  { id: 'milk', name: 'Sữa', emoji: '🥛', price: 18, color: '#e2e8f0', shape: 'box', w: 30, h: 64, heavy: true, mass: 2.2, note: 'Nặng · Xoay được' },
+  { id: 'bread', name: 'Bánh', emoji: '🍞', price: 14, color: '#fdba74', shape: 'box', w: 58, h: 28, tag: 'bread', squashable: true, mass: 1.3, note: 'Xẹp khi đè · +$15 🧀' },
+  { id: 'egg', name: 'Trứng', emoji: '🥚', price: 24, color: '#fde68a', shape: 'box', w: 52, h: 26, fragile: true, mass: 1.0, note: 'Vỡ nếu Nặng đè!' },
+  { id: 'melon', name: 'Dưa', emoji: '🍈', price: 24, color: '#4ade80', shape: 'circle', r: 28, heavy: true, mass: 3.2, note: 'Tròn · Nặng' },
+  { id: 'cheese', name: 'Phô Mai', emoji: '🧀', price: 12, color: '#facc15', shape: 'circle', r: 19, tag: 'cheese', mass: 1.2, note: 'Tròn · +$15 gần 🍞' },
+  { id: 'orange', name: 'Cam', emoji: '🍊', price: 10, color: '#fb923c', shape: 'circle', r: 15, mass: 0.9, note: 'Nhỏ · Chèn khe' },
+  { id: 'ice', name: 'Đá Lạnh', emoji: '🧊', price: 9, color: '#7dd3fc', shape: 'circle', r: 18, melting: true, mass: 0.9, note: 'Tan nhỏ sau 4s!' }
+];
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let state = {};
+let aiming = false;
+let toastTimer = null;
+
+function drawTray() {
+  return [...CATALOG].sort(() => Math.random() - 0.5).slice(0, 3).map(x => ({ ...x }));
+}
+
+function initLevel(idx) {
+  state = {
+    levelIdx: idx,
+    banked: 0,
+    basketNum: 1,
+    rerolls: 1,
+    shakes: 2,
+    bodies: [],
+    popups: [],
+    nextUid: 1,
+    tray: drawTray(),
+    selectedIdx: 0,
+    aimX: W / 2,
+    aimRotated: false,
+    dropCooldown: 0,
+    laserTimer: 0,
+    scanning: null, // { y, scannedUids, reason, sweetBonus }
+    ended: false
+  };
+  document.getElementById('overlay').classList.remove('show');
+  renderUI();
+}
+
+function resetLevel() { initLevel(state.levelIdx); }
+
+function rotateAim() {
+  state.aimRotated = !state.aimRotated;
+}
+
+function useReroll() {
+  if (state.rerolls <= 0 || state.scanning || state.ended) return;
+  state.rerolls--;
+  state.tray = drawTray();
+  state.selectedIdx = 0;
+  showToast('🎲 Đã đổi khay món mới!');
+  renderUI();
+}
+
+function shakeBasket() {
+  if (state.shakes <= 0 || state.scanning || state.ended || state.bodies.length === 0) return;
+  state.shakes--;
+  for (const b of state.bodies) {
+    b.vx += (Math.random() - 0.5) * 200;
+    b.vy -= 95 + Math.random() * 55;
+    if (b.shape === 'circle') b.av += (Math.random() - 0.5) * 6;
+  }
+  state.laserTimer = Math.max(0, state.laserTimer - 0.6);
+  cv.classList.remove('shaking');
+  void cv.offsetWidth;
+  cv.classList.add('shaking');
+  renderUI();
+}
+
+function activeDims(proto, rotated) {
+  if (proto.shape === 'circle') return { shape: 'circle', r: proto.r };
+  return rotated ? { shape: 'box', hw: proto.h / 2, hh: proto.w / 2 } : { shape: 'box', hw: proto.w / 2, hh: proto.h / 2 };
+}
+
+function dropItem() {
+  if (state.ended || state.scanning || state.dropCooldown > 0) return;
+  const proto = state.tray[state.selectedIdx];
+  if (!proto) return;
+  const d = activeDims(proto, state.aimRotated);
+  const halfSpan = d.shape === 'circle' ? d.r : d.hw;
+  const x = Math.max(WALL_L + halfSpan + 2, Math.min(WALL_R - halfSpan - 2, state.aimX));
+
+  state.bodies.push({
+    uid: state.nextUid++,
+    proto,
+    shape: d.shape,
+    r: d.r || 0,
+    hw: d.hw || 0,
+    hh: d.hh || 0,
+    x,
+    y: 44,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    av: 0,
+    age: 0,
+    squashed: false,
+    crushed: false
+  });
+  state.dropCooldown = 0.42;
+  state.tray = drawTray();
+  state.selectedIdx = 0;
+  state.aimRotated = false;
+  renderUI();
+}
+
+function bodyBounds(b) {
+  if (b.shape === 'circle') {
+    return { l: b.x - b.r, r: b.x + b.r, t: b.y - b.r, b: b.y + b.r };
+  }
+  return { l: b.x - b.hw, r: b.x + b.hw, t: b.y - b.hh, b: b.y + b.hh };
+}
+
+function bodiesTouch(A, B, pad = 3) {
+  if (A.shape === 'circle' && B.shape === 'circle') {
+    return Math.hypot(B.x - A.x, B.y - A.y) <= A.r + B.r + pad;
+  }
+  if (A.shape === 'box' && B.shape === 'box') {
+    const ba = bodyBounds(A), bb = bodyBounds(B);
+    return ba.l <= bb.r + pad && ba.r >= bb.l - pad && ba.t <= bb.b + pad && ba.b >= bb.t - pad;
+  }
+  const c = A.shape === 'circle' ? A : B;
+  const box = A.shape === 'box' ? A : B;
+  const cx = Math.max(box.x - box.hw, Math.min(c.x, box.x + box.hw));
+  const cy = Math.max(box.y - box.hh, Math.min(c.y, box.y + box.hh));
+  return Math.hypot(c.x - cx, c.y - cy) <= c.r + pad;
+}
+
+function evaluateBasket() {
+  const crushed = new Set();
+  const touchPairs = new Set();
+
+  for (let i = 0; i < state.bodies.length; i++) {
+    const A = state.bodies[i];
+    for (let j = i + 1; j < state.bodies.length; j++) {
+      const B = state.bodies[j];
+      if (!bodiesTouch(A, B, 3)) continue;
+      touchPairs.add(`${A.uid}-${B.uid}`);
+      const ba = bodyBounds(A), bb = bodyBounds(B);
+      if (A.proto.fragile && B.proto.heavy && B.y < A.y - 4 && ba.r > bb.l + 4 && ba.l < bb.r - 4) crushed.add(A.uid);
+      if (B.proto.fragile && A.proto.heavy && A.y < B.y - 4 && bb.r > ba.l + 4 && bb.l < ba.r - 4) crushed.add(B.uid);
+    }
+  }
+
+  let base = 0, areaSum = 0, minTopY = FLOOR_Y;
+  const byUid = Object.fromEntries(state.bodies.map(b => [b.uid, b]));
+  const itemValues = new Map();
+
+  for (const b of state.bodies) {
+    b.crushed = crushed.has(b.uid);
+    let val = b.crushed ? 0 : b.proto.price;
+    if (b.squashed && !b.crushed) val = Math.max(4, val - 3);
+    itemValues.set(b.uid, val);
+    base += val;
+
+    const bnd = bodyBounds(b);
+    if (b.age > 0.45) minTopY = Math.min(minTopY, bnd.t);
+    const clampedTop = Math.max(LASER_Y, bnd.t);
+    if (bnd.b > LASER_Y) {
+      if (b.shape === 'circle') {
+        const fullArea = Math.PI * b.r * b.r;
+        const visRatio = Math.min(1, (bnd.b - clampedTop) / (2 * b.r));
+        areaSum += fullArea * visRatio;
+      } else {
+        areaSum += (bnd.r - bnd.l) * (bnd.b - clampedTop);
+      }
+    }
+  }
+
+  let comboBonus = 0;
+  for (const pair of touchPairs) {
+    const [ua, ub] = pair.split('-').map(Number);
+    const a = byUid[ua].proto, b = byUid[ub].proto;
+    if ((a.tag === 'bread' && b.tag === 'cheese') || (a.tag === 'cheese' && b.tag === 'bread')) {
+      comboBonus += 15;
+    }
+  }
+
+  const density = Math.min(1, areaSum / BASKET_AREA);
+  const densityPct = Math.round(density * 100);
+  const mult = densityPct >= 72 ? 1.5 : (densityPct >= 50 ? 1.0 : 0.7);
+  const inSweetSpot = state.bodies.length > 0 && minTopY >= LASER_Y && minTopY <= SWEET_Y;
+
+  return {
+    base,
+    comboBonus,
+    densityPct,
+    mult,
+    inSweetSpot,
+    projected: Math.round((base + comboBonus) * mult),
+    itemValues,
+    crushed
+  };
+}
+
+function stepPhysics(dt) {
+  if (state.ended) return;
+  if (state.scanning) {
+    stepScanner(dt);
+    return;
+  }
+  if (state.dropCooldown > 0) state.dropCooldown = Math.max(0, state.dropCooldown - dt);
+
+  // Melting ice & bread squash checks
+  for (const b of state.bodies) {
+    b.age += dt;
+    if (b.proto.melting && b.age > 2.0 && b.r > 9) {
+      b.r = Math.max(9, b.r - dt * 2.5);
+    }
+  }
+
+  const substeps = 6, sdt = dt / substeps, grav = 680;
+  for (let s = 0; s < substeps; s++) {
+    for (const b of state.bodies) {
+      b.vy += grav * sdt;
+      b.x += b.vx * sdt;
+      b.y += b.vy * sdt;
+      if (b.shape === 'circle') {
+        b.angle += b.av * sdt;
+        b.vx *= 0.996; b.vy *= 0.996; b.av *= 0.95;
+      } else {
+        b.vx *= 0.96; b.vy *= 0.995;
+      }
+    }
+
+    // Walls & Floor
+    for (const b of state.bodies) {
+      const hw = b.shape === 'circle' ? b.r : b.hw;
+      const hh = b.shape === 'circle' ? b.r : b.hh;
+      if (b.y + hh > FLOOR_Y) {
+        b.y = FLOOR_Y - hh;
+        if (b.vy > 0) b.vy *= (b.shape === 'circle' ? -0.15 : 0);
+        b.vx *= (b.shape === 'circle' ? 0.9 : 0.65);
+        if (b.shape === 'circle') b.av = b.vx / Math.max(8, b.r);
+      }
+      if (b.x - hw < WALL_L) { b.x = WALL_L + hw; if (b.vx < 0) b.vx *= -0.2; }
+      if (b.x + hw > WALL_R) { b.x = WALL_R - hw; if (b.vx > 0) b.vx *= -0.2; }
+    }
+
+    // Pairwise collisions
+    for (let i = 0; i < state.bodies.length; i++) {
+      for (let j = i + 1; j < state.bodies.length; j++) {
+        resolvePair(state.bodies[i], state.bodies[j]);
+      }
+    }
+  }
+
+  // Bread squash when heavy body presses from above
+  for (const b of state.bodies) {
+    if (b.proto.squashable && !b.squashed) {
+      for (const other of state.bodies) {
+        if (other.uid !== b.uid && other.proto.heavy && other.y < b.y - 6 && bodiesTouch(b, other, 2)) {
+          b.squashed = true;
+          b.hh = Math.max(8, Math.round(b.hh * 0.6));
+          state.popups.push({ x: b.x, y: b.y - 10, text: 'Xẹp! Nhường chỗ', color: '#fdba74', life: 1.0 });
+          break;
+        }
+      }
+    }
+  }
+
+  // Laser breach timer
+  const breaching = state.bodies.some(b => b.age > 0.6 && bodyBounds(b).t <= LASER_Y);
+  if (breaching) state.laserTimer += dt;
+  else state.laserTimer = Math.max(0, state.laserTimer - dt * 2);
+
+  document.getElementById('laserFill').style.width = `${Math.min(100, (state.laserTimer / 1.5) * 100)}%`;
+  if (state.laserTimer >= 1.5) {
+    startScanCashOut('laser');
+  }
+}
+
+function resolvePair(A, B) {
+  const invMA = 1 / A.proto.mass, invMB = 1 / B.proto.mass, invSum = invMA + invMB;
+
+  if (A.shape === 'circle' && B.shape === 'circle') {
+    const dx = B.x - A.x, dy = B.y - A.y, dist = Math.hypot(dx, dy), minD = A.r + B.r;
+    if (dist > 0.001 && dist < minD) {
+      const nx = dx / dist, ny = dy / dist, pen = (minD - dist) * 0.8;
+      A.x -= nx * pen * (invMA / invSum); A.y -= ny * pen * (invMA / invSum);
+      B.x += nx * pen * (invMB / invSum); B.y += ny * pen * (invMB / invSum);
+      applyImpulse(A, B, nx, ny, invMA, invMB, invSum, 0.12);
+    }
+    return;
+  }
+
+  if (A.shape === 'box' && B.shape === 'box') {
+    const dx = B.x - A.x, dy = B.y - A.y;
+    const ox = (A.hw + B.hw) - Math.abs(dx);
+    const oy = (A.hh + B.hh) - Math.abs(dy);
+    if (ox > 0 && oy > 0) {
+      if (oy <= ox) {
+        const ny = dy >= 0 ? 1 : -1;
+        A.y -= ny * oy * (invMA / invSum);
+        B.y += ny * oy * (invMB / invSum);
+        applyImpulse(A, B, 0, ny, invMA, invMB, invSum, 0);
+        // Strong surface friction on box top
+        const relVx = B.vx - A.vx;
+        A.vx += relVx * 0.15 * (invMA / invSum);
+        B.vx -= relVx * 0.15 * (invMB / invSum);
+      } else {
+        const nx = dx >= 0 ? 1 : -1;
+        A.x -= nx * ox * (invMA / invSum);
+        B.x += nx * ox * (invMB / invSum);
+        applyImpulse(A, B, nx, 0, invMA, invMB, invSum, 0);
+      }
+    }
+    return;
+  }
+
+  // Circle vs Box
+  const c = A.shape === 'circle' ? A : B;
+  const box = A.shape === 'box' ? A : B;
+  const invMC = 1 / c.proto.mass, invMBox = 1 / box.proto.mass, sum = invMC + invMBox;
+  const cx = Math.max(box.x - box.hw, Math.min(c.x, box.x + box.hw));
+  const cy = Math.max(box.y - box.hh, Math.min(c.y, box.y + box.hh));
+  let dx = c.x - cx, dy = c.y - cy, dist = Math.hypot(dx, dy);
+
+  if (dist < c.r) {
+    let nx, ny, pen;
+    if (dist < 0.001) {
+      nx = 0; ny = -1; pen = c.r;
+    } else {
+      nx = dx / dist; ny = dy / dist; pen = c.r - dist;
+    }
+    c.x += nx * pen * (invMC / sum); c.y += ny * pen * (invMC / sum);
+    box.x -= nx * pen * (invMBox / sum); box.y -= ny * pen * (invMBox / sum);
+    applyImpulse(box, c, nx, ny, invMBox, invMC, sum, 0.14);
+  }
+}
+
+function applyImpulse(A, B, nx, ny, invMA, invMB, invSum, restitution) {
+  const rvx = B.vx - A.vx, rvy = B.vy - A.vy;
+  const vn = rvx * nx + rvy * ny;
+  if (vn < 0) {
+    const j = -(1 + restitution) * vn / invSum;
+    A.vx -= j * nx * invMA; A.vy -= j * ny * invMA;
+    B.vx += j * nx * invMB; B.vy += j * ny * invMB;
+    const vt = rvx * (-ny) + rvy * nx;
+    if (A.shape === 'circle') A.av += vt * 0.002;
+    if (B.shape === 'circle') B.av -= vt * 0.002;
+  }
+}
+
+function manualCashOut() {
+  if (state.ended || state.scanning || state.bodies.length === 0) return;
+  const ev = evaluateBasket();
+  if (!ev.inSweetSpot) return;
+  startScanCashOut('sweet');
+}
+
+function startScanCashOut(mode) {
+  const ev = evaluateBasket();
+  state.scanning = {
+    y: FLOOR_Y,
+    scannedUids: new Set(),
+    mode,
+    ev,
+    sweetBonus: mode === 'sweet' ? 20 : 0,
+    finishDelay: 0
+  };
+}
+
+function stepScanner(dt) {
+  const sc = state.scanning;
+  if (sc.y > LASER_Y - 12) {
+    sc.y -= dt * 310;
+    for (const b of state.bodies) {
+      if (!sc.scannedUids.has(b.uid) && b.y >= sc.y) {
+        sc.scannedUids.add(b.uid);
+        const val = sc.ev.itemValues.get(b.uid) || 0;
+        state.popups.push({
+          x: b.x,
+          y: b.y - 14,
+          text: b.crushed ? '💥 $0' : `+$${val}`,
+          color: b.crushed ? '#ef4444' : '#22c55e',
+          life: 1.0
+        });
+      }
+    }
+  } else {
+    sc.finishDelay += dt;
+    if (sc.finishDelay >= 0.45) finishCashOut();
+  }
+}
+
+function finishCashOut() {
+  const sc = state.scanning;
+  const ev = sc.ev;
+  const raw = ev.base + ev.comboBonus;
+  const total = Math.round(raw * ev.mult) + sc.sweetBonus;
+  state.banked += total;
+  state.scanning = null;
+
+  const extra = [
+    ev.comboBonus ? `Combo +$${ev.comboBonus}` : '',
+    `Khít ${ev.densityPct}% (×${ev.mult})`,
+    sc.sweetBonus ? `Sweet Spot +$${sc.sweetBonus}` : ''
+  ].filter(Boolean).join(' · ');
+  showToast(`🧾 Giỏ #${state.basketNum}: +$${total}\n${extra}`);
+
+  const lvl = LEVELS[state.levelIdx];
+  if (state.banked >= lvl.target) { showEnd(true); return; }
+  if (state.basketNum >= lvl.baskets) { showEnd(false); return; }
+
+  state.basketNum++;
+  state.shakes = 2;
+  state.bodies = [];
+  state.laserTimer = 0;
+  state.tray = drawTray();
+  state.selectedIdx = 0;
+  state.aimRotated = false;
+  renderUI();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+}
+
+function toggleRules() {
+  const overlay = document.getElementById('overlay');
+  document.getElementById('modalTitle').textContent = '📖 Luật Physics v2';
+  document.getElementById('modalBody').innerHTML =
+    '• <b>Hộp phẳng</b> (📦🥛🍞🥚) làm nền vững; <b>Đồ tròn</b> (🍊🧀🍈🧊) chèn khe.<br>' +
+    '• <b>Độ Khít</b> dưới vạch đỏ: &lt;50% chỉ nhận <b>×0.7</b> tiền, ≥72% nhân <b>×1.5</b>!<br>' +
+    '• <b>Đá lạnh 🧊</b> tự tan nhỏ sau vài giây; <b>Bánh 🍞</b> bị đè nặng sẽ xẹp xuống nhường chỗ.<br>' +
+    '• <b>Sweet Spot (vùng xanh):</b> Xếp đỉnh sát vạch đỏ rồi bấm <b>✅ Chốt</b> để ăn thêm <b>+$20</b>!<br>' +
+    '• Dùng <b>🫨 Lắc (2)</b> để rung đồ lọt xuống khe hở.';
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = 'Đóng & Chơi Tiếp';
+  btn.onclick = () => overlay.classList.remove('show');
+  overlay.classList.add('show');
+}
+
+function showEnd(won) {
+  state.ended = true;
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const btn = document.getElementById('modalBtn');
+  const lvl = LEVELS[state.levelIdx];
+
+  if (won) {
+    const hasNext = state.levelIdx + 1 < LEVELS.length;
+    title.textContent = `🎉 Vượt Level ${state.levelIdx + 1}!`;
+    body.textContent = `Tổng chốt: $${state.banked} / $${lvl.target} trong ${state.basketNum} giỏ.`;
+    btn.textContent = hasNext ? 'Qua Level Tiếp Theo →' : 'Chơi Lại Từ Level 1';
+    btn.onclick = () => initLevel(hasNext ? state.levelIdx + 1 : 0);
+  } else {
+    title.textContent = '😅 Thiếu Quota Rồi!';
+    body.textContent = `Chốt được $${state.banked} / $${lvl.target}. Mẹo: Dùng 🍊/🧀 chèn khe để đạt Khít ≥72% (×1.5) và bấm ✅ Chốt ở vùng xanh Sweet Spot (+$20)!`;
+    btn.textContent = 'Thử Lại Level Này';
+    btn.onclick = () => initLevel(state.levelIdx);
+  }
+  overlay.classList.add('show');
+}
+
+function renderCanvas(dt) {
+  ctx.clearRect(0, 0, W, H);
+
+  // Sweet spot band
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.10)';
+  ctx.fillRect(WALL_L, LASER_Y, WALL_R - WALL_L, SWEET_Y - LASER_Y);
+
+  // Basket walls
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(WALL_L, 74); ctx.lineTo(WALL_L, FLOOR_Y); ctx.lineTo(WALL_R, FLOOR_Y); ctx.lineTo(WALL_R, 74);
+  ctx.stroke();
+
+  // Laser line
+  ctx.save();
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = state.laserTimer > 0 ? '#ef4444' : 'rgba(239,68,68,0.65)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(WALL_L, LASER_Y); ctx.lineTo(WALL_R, LASER_Y); ctx.stroke();
+  ctx.restore();
+
+  // Aim ghost
+  const sel = state.tray[state.selectedIdx];
+  if (sel && !state.ended && !state.scanning) {
+    const d = activeDims(sel, state.aimRotated);
+    if (aiming) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(56,189,248,0.4)';
+      ctx.beginPath(); ctx.moveTo(state.aimX, 44); ctx.lineTo(state.aimX, FLOOR_Y); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = sel.color;
+    if (d.shape === 'circle') {
+      ctx.beginPath(); ctx.arc(state.aimX, 44, d.r, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillRect(state.aimX - d.hw, 44 - d.hh, d.hw * 2, d.hh * 2);
+    }
+    ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(sel.emoji, state.aimX, 44);
+    ctx.restore();
+  }
+
+  // Evaluate live density & combos
+  const ev = evaluateBasket();
+  document.getElementById('curValTxt').textContent = `$${ev.projected}`;
+  const pill = document.getElementById('densityPill');
+  pill.textContent = `Khít ${ev.densityPct}% (×${ev.mult})`;
+  pill.style.color = ev.mult >= 1.5 ? '#4ade80' : (ev.mult >= 1.0 ? '#38bdf8' : '#f59e0b');
+
+  const cashBtn = document.getElementById('cashBtn');
+  cashBtn.disabled = state.scanning || state.ended || !ev.inSweetSpot;
+  cashBtn.classList.toggle('sweet', Boolean(ev.inSweetSpot && !state.scanning));
+  cashBtn.textContent = ev.inSweetSpot ? '✅ Chốt +$20' : '✅ Chốt';
+
+  // Draw bodies
+  for (const b of state.bodies) {
+    const scanned = state.scanning && state.scanning.scannedUids.has(b.uid);
+    ctx.fillStyle = b.crushed ? '#7f1d1d' : b.proto.color;
+    if (b.shape === 'circle') {
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = scanned ? '#4ade80' : 'rgba(15,23,42,0.55)';
+      ctx.lineWidth = scanned ? 3 : 2;
+      ctx.stroke();
+    } else {
+      ctx.fillRect(b.x - b.hw, b.y - b.hh, b.hw * 2, b.hh * 2);
+      ctx.strokeStyle = scanned ? '#4ade80' : 'rgba(15,23,42,0.55)';
+      ctx.lineWidth = scanned ? 3 : 2;
+      ctx.strokeRect(b.x - b.hw, b.y - b.hh, b.hw * 2, b.hh * 2);
+    }
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    if (b.shape === 'circle') ctx.rotate(b.angle);
+    ctx.font = `${(b.r || b.hh) > 22 ? 26 : 19}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(b.crushed ? '💥' : b.proto.emoji, 0, 0);
+    ctx.restore();
+  }
+
+  // Barcode scanner beam
+  if (state.scanning) {
+    ctx.save();
+    ctx.strokeStyle = '#22c55e';
+    ctx.lineWidth = 4;
+    ctx.shadowColor = '#22c55e';
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(WALL_L, state.scanning.y);
+    ctx.lineTo(WALL_R, state.scanning.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Floating popups
+  for (let i = state.popups.length - 1; i >= 0; i--) {
+    const p = state.popups[i];
+    p.y -= dt * 36;
+    p.life -= dt * 1.1;
+    if (p.life <= 0) { state.popups.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.font = 'bold 14px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.text, p.x, p.y);
+    ctx.restore();
+  }
+}
+
+function renderUI() {
+  const lvl = LEVELS[state.levelIdx];
+  document.getElementById('lvlBadge').textContent = `Lv. ${state.levelIdx + 1} / ${LEVELS.length} (v2)`;
+  document.getElementById('moneyTxt').textContent = `$${state.banked} / $${lvl.target}`;
+  document.getElementById('basketTxt').textContent = `${state.basketNum}/${lvl.baskets}`;
+  document.getElementById('barFill').style.width = `${Math.min(100, (state.banked / lvl.target) * 100)}%`;
+
+  const rr = document.getElementById('rerollBtn');
+  rr.textContent = `🎲 Đổi (${state.rerolls})`;
+  rr.disabled = state.rerolls <= 0;
+
+  const sb = document.getElementById('shakeBtn');
+  sb.textContent = `🫨 Lắc (${state.shakes})`;
+  sb.disabled = state.shakes <= 0;
+
+  const trayEl = document.getElementById('tray');
+  trayEl.innerHTML = '';
+  state.tray.forEach((it, idx) => {
+    const slot = document.createElement('div');
+    slot.className = `slot ${idx === state.selectedIdx ? 'active' : ''}`;
+    slot.innerHTML = `
+      <div class="slot-top"><span>${it.emoji}</span><span style="color:var(--good)">$${it.price}</span></div>
+      <div style="font-size:0.74rem;font-weight:700">${it.name}</div>
+      <div class="slot-note">${it.note}</div>
+    `;
+    slot.onclick = () => {
+      if (state.selectedIdx === idx) rotateAim();
+      else { state.selectedIdx = idx; state.aimRotated = false; renderUI(); }
+    };
+    trayEl.appendChild(slot);
+  });
+}
+
+function updateAimX(clientX) {
+  const rect = cv.getBoundingClientRect();
+  state.aimX = Math.max(WALL_L + 20, Math.min(WALL_R - 20, (clientX - rect.left) * (W / rect.width)));
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (state.scanning || state.ended) return;
+  aiming = true;
+  updateAimX(e.clientX);
+});
+window.addEventListener('pointermove', e => { if (aiming) updateAimX(e.clientX); });
+window.addEventListener('pointerup', () => {
+  if (!aiming) return;
+  aiming = false;
+  dropItem();
+});
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+  stepPhysics(dt);
+  renderCanvas(dt);
+  requestAnimationFrame(loop);
+}
+
+initLevel(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

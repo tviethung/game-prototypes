@@ -1,0 +1,970 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mobile Prototype 07 — Balatro × Basket Physics</title>
+  <style>
+    :root {
+      --bg: #0b1120; --phone: #0f172a; --panel: #1e293b; --border: #334155;
+      --accent: #38bdf8; --good: #22c55e; --warn: #f59e0b; --bad: #ef4444;
+      --gold: #facc15; --purple: #a78bfa; --text: #f8fafc; --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      height: 100%; background: var(--bg); color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .phone {
+      width: 100%; max-width: 420px; height: 100dvh; max-height: 860px;
+      background: var(--phone); border: 1px solid var(--border);
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 9px 11px 11px; position: relative; overflow: hidden;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    @media (min-width: 460px) { .phone { border-radius: 26px; height: 94dvh; } }
+
+    .top-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .back-link { color: var(--accent); text-decoration: none; font-size: 0.78rem; font-weight: 600; }
+    .lvl-badge { font-size: 0.78rem; font-weight: 800; background: var(--panel); padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border); }
+    .coin-pill { font-size: 0.8rem; font-weight: 800; color: var(--gold); background: rgba(250,204,21,0.12); border: 1px solid rgba(250,204,21,0.35); padding: 3px 9px; border-radius: 999px; }
+    .icon-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 4px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+
+    .progress-wrap {
+      margin-top: 5px; background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 7px 10px; display: flex; flex-direction: column; gap: 4px;
+    }
+    .prog-row { display: flex; justify-content: space-between; font-size: 0.76rem; align-items: baseline; flex-wrap: wrap; gap: 4px; }
+    .bar-bg { height: 7px; background: #0b1220; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #22c55e); transition: width .25s ease; }
+
+    .voucher-strip {
+      display: flex; gap: 5px; overflow-x: auto; padding: 4px 0 0; min-height: 26px; align-items: center;
+    }
+    .v-chip {
+      font-size: 0.7rem; font-weight: 700; padding: 2px 7px; border-radius: 7px;
+      background: rgba(167,139,250,0.16); border: 1px solid rgba(167,139,250,0.45);
+      color: #ddd6fe; white-space: nowrap; cursor: pointer;
+    }
+    .v-empty { font-size: 0.68rem; color: var(--muted); }
+
+    .stage-area {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; min-height: 0; position: relative; padding: 3px 0;
+    }
+    .laser-head { width: 100%; max-width: 336px; display: flex; justify-content: space-between; align-items: center; }
+    .laser-tag { font-size: 0.66rem; font-weight: 700; color: var(--bad); }
+    .density-pill {
+      font-size: 0.69rem; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: #0b1220; border: 1px solid var(--border); color: var(--warn);
+    }
+    .laser-bar { width: 100%; max-width: 336px; height: 5px; background: var(--panel); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .laser-fill { height: 100%; width: 0%; background: var(--bad); transition: width .06s linear; }
+    canvas {
+      background: #0b1220; border-radius: 12px; border: 2px solid var(--border);
+      touch-action: none; display: block; max-height: 100%; max-width: 100%;
+    }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+      75% { transform: translateX(-4px); }
+    }
+    canvas.shaking { animation: shakeAnim 0.28s ease; }
+
+    .toast {
+      position: absolute; top: 44%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(15, 23, 42, 0.96); border: 2px solid var(--good); color: var(--text);
+      padding: 10px 14px; border-radius: 12px; font-weight: 700; text-align: center;
+      pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; z-index: 15; font-size: 0.82rem;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+    .thumb-dock {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 8px; display: flex; flex-direction: column; gap: 6px; touch-action: none;
+    }
+    .tray-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .slot {
+      background: #0f172a; border: 2px solid var(--border); border-radius: 11px;
+      padding: 5px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      cursor: pointer; user-select: none; min-height: 66px; justify-content: space-between;
+    }
+    .slot.active { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .slot-top { display: flex; align-items: center; gap: 4px; font-size: 0.84rem; font-weight: 700; }
+    .slot-note { font-size: 0.6rem; color: var(--muted); text-align: center; line-height: 1.15; }
+    .dock-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .dock-btn {
+      padding: 8px 4px; border-radius: 9px; border: 1px solid var(--border);
+      background: #0f172a; color: var(--text); font-size: 0.72rem; font-weight: 700; cursor: pointer;
+    }
+    .dock-btn.sweet { background: rgba(34, 197, 94, 0.22); border-color: var(--good); color: #86efac; }
+    .dock-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .hint-line { font-size: 0.64rem; color: var(--muted); text-align: center; }
+
+    /* Shop & Modals */
+    .overlay {
+      position: absolute; inset: 0; background: rgba(2, 6, 23, 0.9);
+      display: none; align-items: center; justify-content: center; z-index: 40; padding: 14px;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; width: 100%; max-height: 92dvh; overflow-y: auto;
+      display: flex; flex-direction: column; gap: 10px; text-align: center;
+    }
+    .receipt-box {
+      background: #0b1220; border: 1px dashed #475569; border-radius: 10px;
+      padding: 9px 11px; font-size: 0.78rem; text-align: left; line-height: 1.45;
+    }
+    .shop-grid { display: flex; flex-direction: column; gap: 7px; }
+    .v-card {
+      background: #0f172a; border: 1px solid var(--border); border-radius: 11px;
+      padding: 9px 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      text-align: left;
+    }
+    .v-card.owned { opacity: 0.48; }
+    .v-badge { font-size: 0.62rem; font-weight: 800; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+    .v-plus { background: rgba(56,189,248,0.18); color: var(--accent); }
+    .v-mult { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .v-rule { background: rgba(167,139,250,0.2); color: #ddd6fe; }
+    .buy-btn {
+      background: var(--gold); color: #0f172a; border: none; border-radius: 8px;
+      padding: 7px 10px; font-weight: 800; font-size: 0.78rem; cursor: pointer; white-space: nowrap;
+    }
+    .buy-btn:disabled { background: #334155; color: var(--muted); cursor: not-allowed; }
+    .btn-primary {
+      background: var(--accent); color: #0f172a; border: none; border-radius: 10px;
+      padding: 11px; font-weight: 800; font-size: 0.92rem; cursor: pointer; width: 100%;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div>
+      <div class="top-bar">
+        <a class="back-link" href="./index.html">← Menu</a>
+        <span class="lvl-badge" id="lvlBadge">Ca 1 / 3</span>
+        <span class="coin-pill" id="coinTxt">🪙 0</span>
+        <div style="display:flex;gap:4px">
+          <button class="icon-btn" onclick="toggleRules()">Luật</button>
+          <button class="icon-btn" onclick="resetLevel()">↺</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="prog-row">
+          <span>Doanh Thu: <b id="scoreTxt">0đ / 350đ</b></span>
+          <span>Giỏ: <b id="turnTxt">1/3</b> · Tạm tính: <b id="curValTxt" style="color:var(--accent)">0đ</b></span>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="barFill"></div></div>
+        <div class="voucher-strip" id="voucherStrip"></div>
+      </div>
+    </div>
+
+    <div class="stage-area">
+      <div class="laser-head">
+        <span class="laser-tag">LASER TRÀN (1.5s)</span>
+        <span class="density-pill" id="densityPill">Khít 0% (×0.7)</span>
+      </div>
+      <div class="laser-bar"><div class="laser-fill" id="laserFill"></div></div>
+      <canvas id="cv" width="336" height="352"></canvas>
+      <div class="toast" id="toast"></div>
+    </div>
+
+    <div class="thumb-dock">
+      <div class="tray-row" id="tray"></div>
+      <div class="dock-actions">
+        <button class="dock-btn" onclick="rotateAim()">↻ Xoay</button>
+        <button class="dock-btn" id="shakeBtn" onclick="shakeBasket()">🫨 Lắc (2)</button>
+        <button class="dock-btn" id="rerollBtn" onclick="useReroll()">🎲 Đổi (1)</button>
+        <button class="dock-btn" id="cashBtn" onclick="manualCashOut()">✅ Chốt</button>
+      </div>
+      <div class="hint-line">Xếp 3 giỏ/ca · Giữa mỗi giỏ dùng 🪙 mua Voucher phá luật kiểu Balatro!</div>
+    </div>
+
+    <!-- Shop Overlay -->
+    <div class="overlay" id="shopOverlay">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 id="shopTitle">🧾 Chốt Giỏ & Cửa Hàng Voucher</h3>
+          <span class="coin-pill" id="shopCoinTxt">🪙 0</span>
+        </div>
+        <div class="receipt-box" id="receiptBox"></div>
+        <div style="font-size:0.78rem;color:var(--muted);text-align:left">Chọn mua Voucher tăng sức mạnh cho giỏ tiếp theo:</div>
+        <div class="shop-grid" id="shopGrid"></div>
+        <div style="display:flex;gap:8px">
+          <button class="dock-btn" style="flex:0.8" id="shopRerollBtn" onclick="rerollShop()">🎲 Đổi Shop (-8🪙)</button>
+          <button class="btn-primary" style="flex:1.4" onclick="nextBasketTurn()">Sang Giỏ Tiếp Theo →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- End / Rules Overlay -->
+    <div class="overlay" id="overlay">
+      <div class="modal">
+        <h2 id="modalTitle"></h2>
+        <p id="modalBody" style="color:var(--muted);font-size:0.85rem;line-height:1.5"></p>
+        <button class="btn-primary" id="modalBtn"></button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const W = 336, H = 352;
+const WALL_L = 22, WALL_R = 314, FLOOR_Y = 340, LASER_Y = 98, SWEET_Y = 140;
+const BASKET_AREA = (WALL_R - WALL_L) * (FLOOR_Y - LASER_Y);
+
+const LEVELS = [
+  { target: 350, turns: 3 },
+  { target: 620, turns: 3 },
+  { target: 980, turns: 3 }
+];
+
+const CATALOG = [
+  { id: 'box', name: 'Hộp', emoji: '📦', price: 22, color: '#fbbf24', shape: 'box', w: 54, h: 40, heavy: true, mass: 3.0, note: 'Phẳng · Nặng' },
+  { id: 'milk', name: 'Sữa', emoji: '🥛', price: 18, color: '#e2e8f0', shape: 'box', w: 30, h: 62, heavy: true, mass: 2.2, note: 'Nặng · Xoay được' },
+  { id: 'bread', name: 'Bánh', emoji: '🍞', price: 14, color: '#fdba74', shape: 'box', w: 58, h: 27, tag: 'bread', squashable: true, mass: 1.3, note: 'Xẹp · +15đ gần 🧀' },
+  { id: 'egg', name: 'Trứng', emoji: '🥚', price: 24, color: '#fde68a', shape: 'box', w: 52, h: 25, fragile: true, mass: 1.0, note: 'Vỡ nếu Nặng đè!' },
+  { id: 'soup', name: 'Súp Nóng', emoji: '🍲', price: 18, color: '#fca5a5', shape: 'box', w: 42, h: 36, temp: 'hot', mass: 1.8, note: 'Nóng · Kỵ 🧊 (-10đ)' },
+  { id: 'melon', name: 'Dưa', emoji: '🍈', price: 24, color: '#4ade80', shape: 'circle', r: 27, heavy: true, mass: 3.2, note: 'Tròn · Nặng' },
+  { id: 'cheese', name: 'Phô Mai', emoji: '🧀', price: 12, color: '#facc15', shape: 'circle', r: 19, tag: 'cheese', mass: 1.2, note: 'Tròn · +15đ gần 🍞' },
+  { id: 'orange', name: 'Cam', emoji: '🍊', price: 10, color: '#fb923c', shape: 'circle', r: 15, mass: 0.9, note: 'Nhỏ · Chèn khe' },
+  { id: 'ice', name: 'Đá Lạnh', emoji: '🧊', price: 10, color: '#7dd3fc', shape: 'circle', r: 18, temp: 'cold', melting: true, mass: 0.9, note: 'Tan nhỏ sau 2s!' }
+];
+
+const VOUCHERS = [
+  { id: 'egg_foam', name: '🥚 Bọc Xốp', type: 'rule', tag: '+Nền & Luật', cost: 24, desc: 'Trứng KHÔNG vỡ; mỗi món chạm Trứng nguyên cộng +10đ.' },
+  { id: 'hot_bakery', name: '🍞 Lò Bánh Nóng', type: 'plus', tag: '+Nền', cost: 22, desc: 'Bánh mì bị đè xẹp không mất tiền mà còn +18đ mỗi cái!' },
+  { id: 'wall_hug', name: '🧱 Bám Thành Giỏ', type: 'plus', tag: '+Nền', cost: 20, desc: 'Mỗi món chạm tường trái/phải giỏ được +7đ.' },
+  { id: 'tidy_pro', name: '📐 Siêu Thị Ngăn Nắp', type: 'mult', tag: '×Mult', cost: 34, desc: 'Độ Khít ≥ 68% sẽ nhân ×2.0 (thay vì ×1.5)!' },
+  { id: 'thermal_shock', name: '🔥❄️ Sốc Nhiệt', type: 'mult', tag: '×Mult', cost: 32, desc: 'Súp Nóng chạm Đá Lạnh không bị phạt mà nhân ×1.5 cả giỏ!' },
+  { id: 'golden_timer', name: '🎯 Bấm Giờ Vàng', type: 'mult', tag: '×Mult', cost: 30, desc: 'Chốt ở Sweet Spot nhân ×1.5 cả giỏ (thay vì chỉ +25đ).' },
+  { id: 'sticky_grip', name: '🧲 Keo Ma Sát', type: 'rule', tag: 'Vật lý', cost: 20, desc: 'Toàn bộ Đồ Tròn giảm 80% độ lăn, đứng vững như khối vuông.' },
+  { id: 'freezer', name: '❄️ Tủ Đông Mini', type: 'rule', tag: 'Vật lý', cost: 24, desc: 'Đá Lạnh 🧊 không bao giờ tan nhỏ & tăng giá gốc lên 24đ.' },
+  { id: 'god_hand', name: '🫨 Tay Thần', type: 'rule', tag: 'Vật lý', cost: 22, desc: 'Mỗi giỏ có 4 lượt Lắc; mỗi lần Lắc tăng +8đ cho 1 món.' },
+  { id: 'chain_gold', name: '⚡ Dây Chuyền Vàng', type: 'mult', tag: '×Mult', cost: 36, desc: 'Chốt giỏ có từ 6 món trở lên sẽ nhân ×1.4 tổng giỏ!' }
+];
+
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let state = {};
+let aiming = false;
+let toastTimer = null;
+
+function hasV(id) { return state.vouchers.includes(id); }
+
+function drawTray() {
+  return [...CATALOG].sort(() => Math.random() - 0.5).slice(0, 3).map(x => ({ ...x }));
+}
+
+function drawShopOffers() {
+  const unowned = VOUCHERS.filter(v => !hasV(v.id));
+  return [...unowned].sort(() => Math.random() - 0.5).slice(0, 3);
+}
+
+function initLevel(idx) {
+  state = {
+    levelIdx: idx,
+    score: 0,
+    coins: 20, // starter cash so players see shop early or save for interest
+    turn: 1,
+    rerolls: 1,
+    shakes: 2,
+    vouchers: [],
+    shopOffers: [],
+    bodies: [],
+    popups: [],
+    nextUid: 1,
+    tray: drawTray(),
+    selectedIdx: 0,
+    aimX: W / 2,
+    aimRotated: false,
+    dropCooldown: 0,
+    laserTimer: 0,
+    scanning: null,
+    inShop: false,
+    ended: false
+  };
+  document.getElementById('overlay').classList.remove('show');
+  document.getElementById('shopOverlay').classList.remove('show');
+  renderUI();
+}
+
+function resetLevel() { initLevel(state.levelIdx); }
+function rotateAim() { state.aimRotated = !state.aimRotated; }
+
+function useReroll() {
+  if (state.rerolls <= 0 || state.scanning || state.inShop || state.ended) return;
+  state.rerolls--;
+  state.tray = drawTray();
+  state.selectedIdx = 0;
+  showToast('🎲 Đã đổi khay món mới!');
+  renderUI();
+}
+
+function shakeBasket() {
+  if (state.shakes <= 0 || state.scanning || state.inShop || state.ended || state.bodies.length === 0) return;
+  state.shakes--;
+  for (const b of state.bodies) {
+    b.vx += (Math.random() - 0.5) * 190;
+    b.vy -= 90 + Math.random() * 50;
+    if (b.shape === 'circle') b.av += (Math.random() - 0.5) * 5;
+  }
+  if (hasV('god_hand')) {
+    const pick = state.bodies[Math.floor(Math.random() * state.bodies.length)];
+    pick.bonusPrice = (pick.bonusPrice || 0) + 8;
+    state.popups.push({ x: pick.x, y: pick.y - 12, text: '🫨 +8đ', color: '#facc15', life: 1.0 });
+  }
+  state.laserTimer = Math.max(0, state.laserTimer - 0.6);
+  cv.classList.remove('shaking');
+  void cv.offsetWidth;
+  cv.classList.add('shaking');
+  renderUI();
+}
+
+function activeDims(proto, rotated) {
+  if (proto.shape === 'circle') return { shape: 'circle', r: proto.r };
+  return rotated ? { shape: 'box', hw: proto.h / 2, hh: proto.w / 2 } : { shape: 'box', hw: proto.w / 2, hh: proto.h / 2 };
+}
+
+function dropItem() {
+  if (state.ended || state.scanning || state.inShop || state.dropCooldown > 0) return;
+  const proto = state.tray[state.selectedIdx];
+  if (!proto) return;
+  const d = activeDims(proto, state.aimRotated);
+  const halfSpan = d.shape === 'circle' ? d.r : d.hw;
+  const x = Math.max(WALL_L + halfSpan + 2, Math.min(WALL_R - halfSpan - 2, state.aimX));
+
+  state.bodies.push({
+    uid: state.nextUid++,
+    proto,
+    shape: d.shape,
+    r: d.r || 0,
+    hw: d.hw || 0,
+    hh: d.hh || 0,
+    x,
+    y: 42,
+    vx: 0,
+    vy: 0,
+    angle: 0,
+    av: 0,
+    age: 0,
+    squashed: false,
+    crushed: false,
+    bonusPrice: 0
+  });
+  state.dropCooldown = 0.42;
+  state.tray = drawTray();
+  state.selectedIdx = 0;
+  state.aimRotated = false;
+  renderUI();
+}
+
+function bodyBounds(b) {
+  if (b.shape === 'circle') return { l: b.x - b.r, r: b.x + b.r, t: b.y - b.r, b: b.y + b.r };
+  return { l: b.x - b.hw, r: b.x + b.hw, t: b.y - b.hh, b: b.y + b.hh };
+}
+
+function bodiesTouch(A, B, pad = 3) {
+  if (A.shape === 'circle' && B.shape === 'circle') {
+    return Math.hypot(B.x - A.x, B.y - A.y) <= A.r + B.r + pad;
+  }
+  if (A.shape === 'box' && B.shape === 'box') {
+    const ba = bodyBounds(A), bb = bodyBounds(B);
+    return ba.l <= bb.r + pad && ba.r >= bb.l - pad && ba.t <= bb.b + pad && ba.b >= bb.t - pad;
+  }
+  const c = A.shape === 'circle' ? A : B;
+  const box = A.shape === 'box' ? A : B;
+  const cx = Math.max(box.x - box.hw, Math.min(c.x, box.x + box.hw));
+  const cy = Math.max(box.y - box.hh, Math.min(c.y, box.y + box.hh));
+  return Math.hypot(c.x - cx, c.y - cy) <= c.r + pad;
+}
+
+function evaluateBasket(mode = 'preview') {
+  const crushed = new Set();
+  const touchPairs = [];
+
+  for (let i = 0; i < state.bodies.length; i++) {
+    const A = state.bodies[i];
+    for (let j = i + 1; j < state.bodies.length; j++) {
+      const B = state.bodies[j];
+      if (!bodiesTouch(A, B, 3)) continue;
+      touchPairs.push([A, B]);
+      const ba = bodyBounds(A), bb = bodyBounds(B);
+      if (!hasV('egg_foam')) {
+        if (A.proto.fragile && B.proto.heavy && B.y < A.y - 4 && ba.r > bb.l + 4 && ba.l < bb.r - 4) crushed.add(A.uid);
+        if (B.proto.fragile && A.proto.heavy && A.y < B.y - 4 && bb.r > ba.l + 4 && bb.l < ba.r - 4) crushed.add(B.uid);
+      }
+    }
+  }
+
+  let baseSum = 0, plusSum = 0, areaSum = 0, minTopY = FLOOR_Y;
+  const itemValues = new Map();
+  let wallCount = 0;
+
+  for (const b of state.bodies) {
+    b.crushed = crushed.has(b.uid);
+    let val = b.crushed ? 0 : b.proto.price + (b.bonusPrice || 0);
+    if (b.proto.id === 'ice' && hasV('freezer')) val = 24 + (b.bonusPrice || 0);
+    if (b.squashed && !b.crushed) {
+      if (hasV('hot_bakery')) plusSum += 18;
+      else val = Math.max(4, val - 3);
+    }
+    if (hasV('wall_hug')) {
+      const bnd = bodyBounds(b);
+      if (bnd.l <= WALL_L + 4 || bnd.r >= WALL_R - 4) { plusSum += 7; wallCount++; }
+    }
+    itemValues.set(b.uid, val);
+    baseSum += val;
+
+    const bnd = bodyBounds(b);
+    if (b.age > 0.45) minTopY = Math.min(minTopY, bnd.t);
+    const clampedTop = Math.max(LASER_Y, bnd.t);
+    if (bnd.b > LASER_Y) {
+      if (b.shape === 'circle') {
+        const visRatio = Math.min(1, (bnd.b - clampedTop) / (2 * b.r));
+        areaSum += Math.PI * b.r * b.r * visRatio;
+      } else {
+        areaSum += (bnd.r - bnd.l) * (bnd.b - clampedTop);
+      }
+    }
+  }
+
+  let hotColdPairs = 0;
+  for (const [A, B] of touchPairs) {
+    const a = A.proto, b = B.proto;
+    if ((a.tag === 'bread' && b.tag === 'cheese') || (a.tag === 'cheese' && b.tag === 'bread')) {
+      plusSum += 15;
+    }
+    if ((a.temp === 'hot' && b.temp === 'cold') || (a.temp === 'cold' && b.temp === 'hot')) {
+      hotColdPairs++;
+    }
+    if (hasV('egg_foam')) {
+      if (a.fragile && !A.crushed) plusSum += 10;
+      if (b.fragile && !B.crushed) plusSum += 10;
+    }
+  }
+
+  if (hotColdPairs > 0 && !hasV('thermal_shock')) {
+    plusSum -= hotColdPairs * 10;
+  }
+
+  const density = Math.min(1, areaSum / BASKET_AREA);
+  const densityPct = Math.round(density * 100);
+  const tidyThreshold = hasV('tidy_pro') ? 68 : 72;
+  const densityMult = densityPct >= tidyThreshold ? (hasV('tidy_pro') ? 2.0 : 1.5) : (densityPct >= 50 ? 1.0 : 0.7);
+
+  let voucherMult = 1.0;
+  const multNotes = [];
+  if (densityMult !== 1.0) multNotes.push(`Khít ${densityPct}% (×${densityMult})`);
+  if (hotColdPairs > 0 && hasV('thermal_shock')) {
+    voucherMult *= 1.5;
+    multNotes.push('Sốc Nhiệt (×1.5)');
+  }
+  if (hasV('chain_gold') && state.bodies.length >= 6) {
+    voucherMult *= 1.4;
+    multNotes.push('6+ Món (×1.4)');
+  }
+
+  const inSweetSpot = state.bodies.length > 0 && minTopY >= LASER_Y && minTopY <= SWEET_Y;
+  let sweetFlat = 0;
+  if (mode === 'sweet' || (mode === 'preview' && inSweetSpot)) {
+    if (hasV('golden_timer')) {
+      if (mode === 'sweet') { voucherMult *= 1.5; multNotes.push('Giờ Vàng (×1.5)'); }
+    } else if (mode === 'sweet') {
+      sweetFlat = 25;
+    }
+  }
+
+  const rawCore = Math.max(0, baseSum + plusSum);
+  const total = Math.round(rawCore * densityMult * voucherMult) + sweetFlat;
+
+  return {
+    baseSum,
+    plusSum,
+    rawCore,
+    densityPct,
+    densityMult,
+    voucherMult,
+    multNotes,
+    sweetFlat,
+    inSweetSpot,
+    hotColdPairs,
+    wallCount,
+    total,
+    itemValues
+  };
+}
+
+function stepPhysics(dt) {
+  if (state.ended || state.inShop) return;
+  if (state.scanning) { stepScanner(dt); return; }
+  if (state.dropCooldown > 0) state.dropCooldown = Math.max(0, state.dropCooldown - dt);
+
+  for (const b of state.bodies) {
+    b.age += dt;
+    if (b.proto.melting && !hasV('freezer') && b.age > 2.0 && b.r > 9) {
+      b.r = Math.max(9, b.r - dt * 2.5);
+    }
+  }
+
+  const substeps = 6, sdt = dt / substeps, grav = 680;
+  const circleFriction = hasV('sticky_grip') ? 0.55 : 0.9;
+  for (let s = 0; s < substeps; s++) {
+    for (const b of state.bodies) {
+      b.vy += grav * sdt;
+      b.x += b.vx * sdt;
+      b.y += b.vy * sdt;
+      if (b.shape === 'circle') {
+        b.angle += b.av * sdt;
+        b.vx *= (hasV('sticky_grip') ? 0.94 : 0.996);
+        b.vy *= 0.996;
+        b.av *= (hasV('sticky_grip') ? 0.75 : 0.95);
+      } else {
+        b.vx *= 0.96; b.vy *= 0.995;
+      }
+    }
+
+    for (const b of state.bodies) {
+      const hw = b.shape === 'circle' ? b.r : b.hw;
+      const hh = b.shape === 'circle' ? b.r : b.hh;
+      if (b.y + hh > FLOOR_Y) {
+        b.y = FLOOR_Y - hh;
+        if (b.vy > 0) b.vy *= (b.shape === 'circle' ? -0.12 : 0);
+        b.vx *= (b.shape === 'circle' ? circleFriction : 0.65);
+        if (b.shape === 'circle') b.av = b.vx / Math.max(8, b.r);
+      }
+      if (b.x - hw < WALL_L) { b.x = WALL_L + hw; if (b.vx < 0) b.vx *= -0.2; }
+      if (b.x + hw > WALL_R) { b.x = WALL_R - hw; if (b.vx > 0) b.vx *= -0.2; }
+    }
+
+    for (let i = 0; i < state.bodies.length; i++) {
+      for (let j = i + 1; j < state.bodies.length; j++) {
+        resolvePair(state.bodies[i], state.bodies[j]);
+      }
+    }
+  }
+
+  for (const b of state.bodies) {
+    if (b.proto.squashable && !b.squashed) {
+      for (const other of state.bodies) {
+        if (other.uid !== b.uid && other.proto.heavy && other.y < b.y - 6 && bodiesTouch(b, other, 2)) {
+          b.squashed = true;
+          b.hh = Math.max(8, Math.round(b.hh * 0.6));
+          state.popups.push({ x: b.x, y: b.y - 10, text: hasV('hot_bakery') ? 'Lò Nóng +18đ!' : 'Xẹp!', color: '#fdba74', life: 1.0 });
+          break;
+        }
+      }
+    }
+  }
+
+  const breaching = state.bodies.some(b => b.age > 0.6 && bodyBounds(b).t <= LASER_Y);
+  if (breaching) state.laserTimer += dt;
+  else state.laserTimer = Math.max(0, state.laserTimer - dt * 2);
+
+  document.getElementById('laserFill').style.width = `${Math.min(100, (state.laserTimer / 1.5) * 100)}%`;
+  if (state.laserTimer >= 1.5) startScanCashOut('laser');
+}
+
+function resolvePair(A, B) {
+  const invMA = 1 / A.proto.mass, invMB = 1 / B.proto.mass, invSum = invMA + invMB;
+
+  if (A.shape === 'circle' && B.shape === 'circle') {
+    const dx = B.x - A.x, dy = B.y - A.y, dist = Math.hypot(dx, dy), minD = A.r + B.r;
+    if (dist > 0.001 && dist < minD) {
+      const nx = dx / dist, ny = dy / dist, pen = (minD - dist) * 0.8;
+      A.x -= nx * pen * (invMA / invSum); A.y -= ny * pen * (invMA / invSum);
+      B.x += nx * pen * (invMB / invSum); B.y += ny * pen * (invMB / invSum);
+      applyImpulse(A, B, nx, ny, invMA, invMB, invSum, 0.12);
+    }
+    return;
+  }
+
+  if (A.shape === 'box' && B.shape === 'box') {
+    const dx = B.x - A.x, dy = B.y - A.y;
+    const ox = (A.hw + B.hw) - Math.abs(dx), oy = (A.hh + B.hh) - Math.abs(dy);
+    if (ox > 0 && oy > 0) {
+      if (oy <= ox) {
+        const ny = dy >= 0 ? 1 : -1;
+        A.y -= ny * oy * (invMA / invSum); B.y += ny * oy * (invMB / invSum);
+        applyImpulse(A, B, 0, ny, invMA, invMB, invSum, 0);
+        const relVx = B.vx - A.vx;
+        A.vx += relVx * 0.18 * (invMA / invSum); B.vx -= relVx * 0.18 * (invMB / invSum);
+      } else {
+        const nx = dx >= 0 ? 1 : -1;
+        A.x -= nx * ox * (invMA / invSum); B.x += nx * ox * (invMB / invSum);
+        applyImpulse(A, B, nx, 0, invMA, invMB, invSum, 0);
+      }
+    }
+    return;
+  }
+
+  const c = A.shape === 'circle' ? A : B, box = A.shape === 'box' ? A : B;
+  const invMC = 1 / c.proto.mass, invMBox = 1 / box.proto.mass, sum = invMC + invMBox;
+  const cx = Math.max(box.x - box.hw, Math.min(c.x, box.x + box.hw));
+  const cy = Math.max(box.y - box.hh, Math.min(c.y, box.y + box.hh));
+  const dx = c.x - cx, dy = c.y - cy, dist = Math.hypot(dx, dy);
+  if (dist < c.r) {
+    const nx = dist < 0.001 ? 0 : dx / dist, ny = dist < 0.001 ? -1 : dy / dist, pen = dist < 0.001 ? c.r : c.r - dist;
+    c.x += nx * pen * (invMC / sum); c.y += ny * pen * (invMC / sum);
+    box.x -= nx * pen * (invMBox / sum); box.y -= ny * pen * (invMBox / sum);
+    applyImpulse(box, c, nx, ny, invMBox, invMC, sum, 0.12);
+  }
+}
+
+function applyImpulse(A, B, nx, ny, invMA, invMB, invSum, restitution) {
+  const rvx = B.vx - A.vx, rvy = B.vy - A.vy, vn = rvx * nx + rvy * ny;
+  if (vn < 0) {
+    const j = -(1 + restitution) * vn / invSum;
+    A.vx -= j * nx * invMA; A.vy -= j * ny * invMA;
+    B.vx += j * nx * invMB; B.vy += j * ny * invMB;
+    const vt = rvx * (-ny) + rvy * nx;
+    const damp = hasV('sticky_grip') ? 0.0004 : 0.002;
+    if (A.shape === 'circle') A.av += vt * damp;
+    if (B.shape === 'circle') B.av -= vt * damp;
+  }
+}
+
+function manualCashOut() {
+  if (state.ended || state.scanning || state.inShop || state.bodies.length === 0) return;
+  const ev = evaluateBasket('preview');
+  if (!ev.inSweetSpot) return;
+  startScanCashOut('sweet');
+}
+
+function startScanCashOut(mode) {
+  const ev = evaluateBasket(mode);
+  state.scanning = { y: FLOOR_Y, scannedUids: new Set(), mode, ev, finishDelay: 0 };
+}
+
+function stepScanner(dt) {
+  const sc = state.scanning;
+  if (sc.y > LASER_Y - 12) {
+    sc.y -= dt * 320;
+    for (const b of state.bodies) {
+      if (!sc.scannedUids.has(b.uid) && b.y >= sc.y) {
+        sc.scannedUids.add(b.uid);
+        const val = sc.ev.itemValues.get(b.uid) || 0;
+        state.popups.push({
+          x: b.x, y: b.y - 12,
+          text: b.crushed ? '💥 0đ' : `+${val}đ`,
+          color: b.crushed ? '#ef4444' : '#22c55e',
+          life: 1.0
+        });
+      }
+    }
+  } else {
+    sc.finishDelay += dt;
+    if (sc.finishDelay >= 0.4) finishCashOut();
+  }
+}
+
+function finishCashOut() {
+  const sc = state.scanning;
+  const ev = sc.ev;
+  state.score += ev.total;
+  state.scanning = null;
+
+  const lvl = LEVELS[state.levelIdx];
+  if (state.score >= lvl.target) {
+    showEnd(true);
+    return;
+  }
+  if (state.turn >= lvl.turns) {
+    showEnd(false);
+    return;
+  }
+
+  // Earn shop coins (completely separated from Score quota!)
+  const wage = 22;
+  const sweetCoins = sc.mode === 'sweet' ? 12 : 0;
+  const tidyCoins = ev.densityMult >= 1.5 ? 10 : 0;
+  const interest = Math.min(15, Math.floor(state.coins / 10));
+  const earnedCoins = wage + sweetCoins + tidyCoins + interest;
+  state.coins += earnedCoins;
+
+  openShop(ev, { wage, sweetCoins, tidyCoins, interest, earnedCoins });
+}
+
+function openShop(ev, pay) {
+  state.inShop = true;
+  state.shopOffers = drawShopOffers();
+  document.getElementById('shopTitle').textContent = `🧾 Chốt Giỏ #${state.turn} · Shop Voucher`;
+  const multStr = `${ev.densityMult.toFixed(1)}×${ev.voucherMult > 1 ? ` × ${ev.voucherMult.toFixed(2)}` : ''}`;
+  document.getElementById('receiptBox').innerHTML =
+    `<b>Doanh Thu (vào Target):</b> (${ev.baseSum}đ hàng ${ev.plusSum >= 0 ? '+' : ''}${ev.plusSum}đ combo/voucher) × <b>${multStr}</b>` +
+    `${ev.sweetFlat ? ` + ${ev.sweetFlat}đ Sweet` : ''} = <b style="color:var(--good)">+${ev.total}đ</b><br>` +
+    `<b>Tiền Xu Shop nhận thêm:</b> <b style="color:var(--gold)">+${pay.earnedCoins}🪙</b> ` +
+    `<span style="color:var(--muted)">(Lương ${pay.wage} + Sweet ${pay.sweetCoins} + Khít ${pay.tidyCoins} + Lãi ${pay.interest})</span>`;
+  renderShop();
+  document.getElementById('shopOverlay').classList.add('show');
+  renderUI();
+}
+
+function buyVoucher(vid) {
+  const v = VOUCHERS.find(x => x.id === vid);
+  if (!v || hasV(vid) || state.coins < v.cost) return;
+  state.coins -= v.cost;
+  state.vouchers.push(vid);
+  renderShop();
+  renderUI();
+}
+
+function rerollShop() {
+  if (state.coins < 8) return;
+  state.coins -= 8;
+  state.shopOffers = drawShopOffers();
+  renderShop();
+  renderUI();
+}
+
+function nextBasketTurn() {
+  state.inShop = false;
+  document.getElementById('shopOverlay').classList.remove('show');
+  state.turn++;
+  state.shakes = hasV('god_hand') ? 4 : 2;
+  state.bodies = [];
+  state.laserTimer = 0;
+  state.tray = drawTray();
+  state.selectedIdx = 0;
+  state.aimRotated = false;
+  renderUI();
+}
+
+function renderShop() {
+  document.getElementById('shopCoinTxt').textContent = `🪙 ${state.coins}`;
+  document.getElementById('shopRerollBtn').disabled = state.coins < 8;
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  for (const v of state.shopOffers) {
+    const owned = hasV(v.id);
+    const cls = v.type === 'mult' ? 'v-mult' : (v.type === 'plus' ? 'v-plus' : 'v-rule');
+    const card = document.createElement('div');
+    card.className = `v-card ${owned ? 'owned' : ''}`;
+    card.innerHTML = `
+      <div>
+        <div style="font-size:0.84rem;font-weight:800">${v.name}<span class="v-badge ${cls}">${v.tag}</span></div>
+        <div style="font-size:0.72rem;color:var(--muted);margin-top:2px">${v.desc}</div>
+      </div>
+      <button class="buy-btn" ${owned || state.coins < v.cost ? 'disabled' : ''} onclick="buyVoucher('${v.id}')">
+        ${owned ? 'Đã có' : `${v.cost}🪙`}
+      </button>
+    `;
+    grid.appendChild(card);
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerText = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function toggleRules() {
+  const overlay = document.getElementById('overlay');
+  document.getElementById('modalTitle').textContent = '📖 Luật Balatro × Basket (07)';
+  document.getElementById('modalBody').innerHTML =
+    '• Mỗi Ca có <b>3 Giỏ</b> để đạt <b>Target Doanh Thu</b> (tách biệt hoàn toàn với 🪙 Xu mua Voucher).<br>' +
+    '• Sau Giỏ 1 & Giỏ 2, vào <b>Shop Voucher</b> để mua buff <b>+Nền</b>, <b>×Mult</b> và <b>Phá Luật Vật Lý</b>!<br>' +
+    '• Giữ xu dư để ăn <b>Lãi (+1🪙 mỗi 10🪙)</b> sau mỗi giỏ.<br>' +
+    '• Đừng để 🍲 chạm 🧊 (trừ 10đ) — trừ khi có Voucher <b>🔥❄️ Sốc Nhiệt</b> biến thành ×1.5!';
+  const btn = document.getElementById('modalBtn');
+  btn.textContent = 'Đóng & Chơi Tiếp';
+  btn.onclick = () => overlay.classList.remove('show');
+  overlay.classList.add('show');
+}
+
+function showEnd(won) {
+  state.ended = true;
+  const overlay = document.getElementById('overlay');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const btn = document.getElementById('modalBtn');
+  const lvl = LEVELS[state.levelIdx];
+
+  if (won) {
+    const hasNext = state.levelIdx + 1 < LEVELS.length;
+    title.textContent = `🎉 Hoàn Thành Ca ${state.levelIdx + 1}!`;
+    body.textContent = `Tổng Doanh Thu: ${state.score}đ / ${lvl.target}đ trong ${state.turn} giỏ (${state.vouchers.length} Voucher).`;
+    btn.textContent = hasNext ? `Sang Ca ${state.levelIdx + 2} (Target ${LEVELS[state.levelIdx + 1].target}đ) →` : 'Chơi Lại Từ Ca 1';
+    btn.onclick = () => initLevel(hasNext ? state.levelIdx + 1 : 0);
+  } else {
+    title.textContent = '😅 Hết 3 Giỏ Rồi!';
+    body.textContent = `Doanh Thu: ${state.score}đ / ${lvl.target}đ. Mẹo: Giỏ 1 ưu tiên ăn Sweet Spot + Độ Khít để kiếm nhiều 🪙 mua Voucher ×Mult cho Giỏ 2 & 3!`;
+    btn.textContent = 'Thử Lại Ca Này';
+    btn.onclick = () => initLevel(state.levelIdx);
+  }
+  overlay.classList.add('show');
+}
+
+function renderCanvas(dt) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(34, 197, 94, 0.10)';
+  ctx.fillRect(WALL_L, LASER_Y, WALL_R - WALL_L, SWEET_Y - LASER_Y);
+
+  ctx.strokeStyle = '#475569'; ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(WALL_L, 70); ctx.lineTo(WALL_L, FLOOR_Y); ctx.lineTo(WALL_R, FLOOR_Y); ctx.lineTo(WALL_R, 70);
+  ctx.stroke();
+
+  ctx.save();
+  ctx.setLineDash([8, 6]);
+  ctx.strokeStyle = state.laserTimer > 0 ? '#ef4444' : 'rgba(239,68,68,0.65)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(WALL_L, LASER_Y); ctx.lineTo(WALL_R, LASER_Y); ctx.stroke();
+  ctx.restore();
+
+  const sel = state.tray[state.selectedIdx];
+  if (sel && !state.ended && !state.scanning && !state.inShop) {
+    const d = activeDims(sel, state.aimRotated);
+    if (aiming) {
+      ctx.save();
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(56,189,248,0.4)';
+      ctx.beginPath(); ctx.moveTo(state.aimX, 42); ctx.lineTo(state.aimX, FLOOR_Y); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalAlpha = 0.6; ctx.fillStyle = sel.color;
+    if (d.shape === 'circle') { ctx.beginPath(); ctx.arc(state.aimX, 42, d.r, 0, Math.PI * 2); ctx.fill(); }
+    else { ctx.fillRect(state.aimX - d.hw, 42 - d.hh, d.hw * 2, d.hh * 2); }
+    ctx.font = '19px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(sel.emoji, state.aimX, 42);
+    ctx.restore();
+  }
+
+  const ev = evaluateBasket('preview');
+  document.getElementById('curValTxt').textContent = `${ev.total}đ`;
+  const pill = document.getElementById('densityPill');
+  const totalMult = (ev.densityMult * ev.voucherMult).toFixed(2).replace(/\.00$/, '');
+  pill.textContent = `Khít ${ev.densityPct}% (×${totalMult})`;
+  pill.style.color = ev.densityMult >= 1.5 ? '#4ade80' : (ev.densityMult >= 1.0 ? '#38bdf8' : '#f59e0b');
+
+  const cashBtn = document.getElementById('cashBtn');
+  cashBtn.disabled = state.scanning || state.inShop || state.ended || !ev.inSweetSpot;
+  cashBtn.classList.toggle('sweet', Boolean(ev.inSweetSpot && !state.scanning && !state.inShop));
+  cashBtn.textContent = ev.inSweetSpot ? (hasV('golden_timer') ? '✅ ×1.5' : '✅ +25đ') : '✅ Chốt';
+
+  for (const b of state.bodies) {
+    const scanned = state.scanning && state.scanning.scannedUids.has(b.uid);
+    ctx.fillStyle = b.crushed ? '#7f1d1d' : b.proto.color;
+    if (b.shape === 'circle') {
+      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = scanned ? '#4ade80' : 'rgba(15,23,42,0.55)';
+      ctx.lineWidth = scanned ? 3 : 2; ctx.stroke();
+    } else {
+      ctx.fillRect(b.x - b.hw, b.y - b.hh, b.hw * 2, b.hh * 2);
+      ctx.strokeStyle = scanned ? '#4ade80' : 'rgba(15,23,42,0.55)';
+      ctx.lineWidth = scanned ? 3 : 2;
+      ctx.strokeRect(b.x - b.hw, b.y - b.hh, b.hw * 2, b.hh * 2);
+    }
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    if (b.shape === 'circle') ctx.rotate(b.angle);
+    ctx.font = `${(b.r || b.hh) > 21 ? 24 : 18}px sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(b.crushed ? '💥' : b.proto.emoji, 0, 0);
+    ctx.restore();
+  }
+
+  if (state.scanning) {
+    ctx.save();
+    ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 4;
+    ctx.shadowColor = '#22c55e'; ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.moveTo(WALL_L, state.scanning.y); ctx.lineTo(WALL_R, state.scanning.y); ctx.stroke();
+    ctx.restore();
+  }
+
+  for (let i = state.popups.length - 1; i >= 0; i--) {
+    const p = state.popups[i];
+    p.y -= dt * 36; p.life -= dt * 1.1;
+    if (p.life <= 0) { state.popups.splice(i, 1); continue; }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(p.text, p.x, p.y);
+    ctx.restore();
+  }
+}
+
+function renderUI() {
+  const lvl = LEVELS[state.levelIdx];
+  document.getElementById('lvlBadge').textContent = `Ca ${state.levelIdx + 1} / ${LEVELS.length}`;
+  document.getElementById('coinTxt').textContent = `🪙 ${state.coins}`;
+  document.getElementById('scoreTxt').textContent = `${state.score}đ / ${lvl.target}đ`;
+  document.getElementById('turnTxt').textContent = `${state.turn}/${lvl.turns}`;
+  document.getElementById('barFill').style.width = `${Math.min(100, (state.score / lvl.target) * 100)}%`;
+
+  const strip = document.getElementById('voucherStrip');
+  if (state.vouchers.length === 0) {
+    strip.innerHTML = '<span class="v-empty">Chưa có Voucher — chốt giỏ để vào Shop!</span>';
+  } else {
+    strip.innerHTML = state.vouchers.map(id => {
+      const v = VOUCHERS.find(x => x.id === id);
+      return `<span class="v-chip" onclick="showToast('${v.name}: ${v.desc}')">${v.name}</span>`;
+    }).join('');
+  }
+
+  const rr = document.getElementById('rerollBtn');
+  rr.textContent = `🎲 Đổi (${state.rerolls})`;
+  rr.disabled = state.rerolls <= 0;
+
+  const sb = document.getElementById('shakeBtn');
+  sb.textContent = `🫨 Lắc (${state.shakes})`;
+  sb.disabled = state.shakes <= 0;
+
+  const trayEl = document.getElementById('tray');
+  trayEl.innerHTML = '';
+  state.tray.forEach((it, idx) => {
+    const p = (it.id === 'ice' && hasV('freezer')) ? 24 : it.price;
+    const slot = document.createElement('div');
+    slot.className = `slot ${idx === state.selectedIdx ? 'active' : ''}`;
+    slot.innerHTML = `
+      <div class="slot-top"><span>${it.emoji}</span><span style="color:var(--good)">${p}đ</span></div>
+      <div style="font-size:0.72rem;font-weight:700">${it.name}</div>
+      <div class="slot-note">${it.note}</div>
+    `;
+    slot.onclick = () => {
+      if (state.selectedIdx === idx) rotateAim();
+      else { state.selectedIdx = idx; state.aimRotated = false; renderUI(); }
+    };
+    trayEl.appendChild(slot);
+  });
+}
+
+function updateAimX(clientX) {
+  const rect = cv.getBoundingClientRect();
+  state.aimX = Math.max(WALL_L + 20, Math.min(WALL_R - 20, (clientX - rect.left) * (W / rect.width)));
+}
+
+cv.addEventListener('pointerdown', e => {
+  if (state.scanning || state.inShop || state.ended) return;
+  aiming = true; updateAimX(e.clientX);
+});
+window.addEventListener('pointermove', e => { if (aiming) updateAimX(e.clientX); });
+window.addEventListener('pointerup', () => {
+  if (!aiming) return;
+  aiming = false; dropItem();
+});
+
+let lastT = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - lastT) / 1000);
+  lastT = now;
+  stepPhysics(dt);
+  renderCanvas(dt);
+  requestAnimationFrame(loop);
+}
+
+initLevel(0);
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
