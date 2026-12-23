@@ -518,7 +518,7 @@ $('#cta').onclick=()=>{ if(!S.busy) UI[S.mode].go(); };
 $('#home').addEventListener('click',e=>{ const b=e.target.closest('[data-m]'); if(b) start(b.dataset.m,+b.dataset.i); });
 addEventListener('keydown',e=>{ if(!S||!$('#modal').classList.contains('hidden')) return; const k=e.key.toLowerCase(); if(k==='z'&&(e.ctrlKey||e.metaKey)) undo(); else if(e.ctrlKey||e.metaKey) return; else if(k==='r') $('#bReset').click(); else if(k==='h') $('#bHint').click(); else if(k==='c') $('#bCam').click(); else if(k==='escape') S.aim?pickBoost(S.aim):home(); else if('1234'.includes(k)) $('#boost').children[k-1].click(); });
 
-home(); { const m=location.hash.match(/^#(\w+)-(\d+)$/); if(m&&LEVELS[m[1]]&&LEVELS[m[1]][m[2]-1]) start(m[1],m[2]-1); }
+{ const m=location.hash.match(/^#(\w+)-(\d+)$/); home(); /* home() clears the hash, so read it first */ if(m&&LEVELS[m[1]]&&LEVELS[m[1]][m[2]-1]) start(m[1],m[2]-1); }
 loop();
 </script>
 </body>
